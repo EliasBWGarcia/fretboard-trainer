@@ -1,0 +1,27 @@
+# Dependencies og buildresultater
+node_modules/
+dist/
+coverage/
+
+# Lokale environment-filer
+.env
+.env.*
+!.env.example
+
+# Systemfiler og logs
+.DS_Store
+*.log
+logs/
+
+# Lokale runtime-data
+runtime/
+tmp/
+
+# Lokale Codex-data og credentials
+.codex/
+auth.json
+
+# Lokale n8n-data og credentials
+.n8n/
+n8n-data/
+n8n_data/
