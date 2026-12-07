@@ -25,3 +25,6 @@ auth.json
 .n8n/
 n8n-data/
 n8n_data/
+
+docs/report.md
+docs/report/
