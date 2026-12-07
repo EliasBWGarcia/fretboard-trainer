@@ -1,8 +1,17 @@
 # Projektstatus – 7. december 2026
-Aktuel fase: M0, endnu ikke startet/verificeret. Projektdefinition aftalt. Ingen repo, workflows, tests eller runner er dokumenteret som implementeret i denne samtale.
+
+**M0: Den tekniske opsætning er verificeret.** Milepælen afventer gennemgang af dokumentationen og opdatering af den private rapport. Næste milepæl er **M1 Basic A**. Factoryens refinement-flow, runner og case-applikation er fortsat planlagt.
+
+| Område | Verificeret i M0 |
+|---|---|
+| Repository | `EliasBWGarcia/fretboard-trainer` er offentligt med `main` som standardbranch. Mappestruktur og kontekstfiler er oprettet. `docs/report.md` holdes nu lokalt via `.gitignore`. Den tidligere version findes stadig i Git-historikken. |
+| Miljø | n8n og Task Runners 2.45.7 i Docker, PostgreSQL 17-alpine og dashboard på `localhost:5678`. Node.js 26.14.0, npm 11.21.3, Codex CLI 0.174.0 og n8n-mcp 2.106.0. |
+| GitHub | Alle ti aftalte labels er oprettet og verificeret. n8n kunne læse labels, oprette et issue, tilføje label og kommentar og lukke issues. Test-issues #1–#4 er lukket og tæller ikke med blandt de mindst fem reelle eksamensopgaver. |
+| Modeller | Basic LLM Chain med `gpt-4.1-mini` og den eksisterende OpenAI-credential bestod den manuelle test. Codex CLI returnerede det forventede svar i en ikke-interaktiv test med skrivebeskyttet sandbox. |
+| Eksport | Fem inaktive workflows med i alt 14 noder er eksporteret, JSON-kontrolleret og pushet til GitHub. Genimport er ikke funktionstestet. |
 
 ## Næste trin
-Start i en ny samtale med disse dokumenter og projektinstruktionerne. Første praktiske opgave: opret/identificér ét GitHub-repository, kontrollér eksisterende n8n-container og Codex CLI, opret nødvendige state-labels. Tag ét trin ad gangen. Undgå at geninstallere fungerende værktøjer. Bed om screenshot når det hjælper, uden secrets. Begynd ikke på Fretboard Trainer manuelt ud over nødvendigt scaffold; lad factoryen udføre reelle case-opgaver.
 
-## Status
-M0–M7: planlagt. Ingen faktiske testresultater. Ingen rapportresultater endnu. Opdatér efter hvert afsluttet trin: dato, ændring, commit/issue/PR, test og resultat, blocker, næste konkrete trin. Gem workflow JSON efter verificeret ændring. Rapporttekst og evidens skal opdateres sideløbende.
+1. Gennemgå M0-dokumentationen og indarbejd målinger og begrænsninger i den private rapport. Se [evalueringsloggen](evaluation.md).
+2. Gennemfør M1 Basic A med specifikationsskabelon, refinement-prompt og de tre planlagte workflows. Afklar hvordan menneskelige kommentarer genkendes, før kommentarbaserede tilstandsovergange aktiveres. Afprøv derefter forløbet fra idé til manuel QA og Done.
+3. Følg [milepælsplanen](plan.md) for M2–M7. Registrér dato, ændring, issue/PR eller commit, testresultat, hindringer og næste trin. Gem workflow-eksporter efter verificerede ændringer, og opdatér evaluering og rapport løbende.

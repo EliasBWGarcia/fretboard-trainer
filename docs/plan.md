@@ -1,5 +1,5 @@
 # Software Factory – projektplan
-Status: besluttet projektdefinition, 7. december 2026. Ingen implementering verificeret.
+Status pr. 7. december 2026: M0 er teknisk verificeret. Milepælen afventer dokumentationsreview og opdatering af den private eksamensrapport. M1 Basic A er næste milepæl.
 Aflevering: 18. december 2026 (oplyst af Elias); internt mål 17. december. Arbejdsgrundlag 5–6 timer/dag inkl. weekend, foreløbigt.
 
 ## Formål og scope
