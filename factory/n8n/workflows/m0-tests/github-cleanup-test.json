@@ -1,0 +1,98 @@
+{
+  "name": "Software Factory | M0 - GitHub Cleanup Test",
+  "nodes": [
+    {
+      "id": "manual",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "ids",
+      "name": "Test Issue IDs",
+      "notes": "Why Code: M0 requires this JavaScript to emit exactly four issue numbers.",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "language": "javaScript",
+        "mode": "runOnceForAllItems",
+        "jsCode": "return [1, 2, 3, 4].map(number => ({\n  json: { number }\n}));"
+      }
+    },
+    {
+      "id": "close",
+      "name": "Close Issues",
+      "notes": "Why HTTP: M0 tests PATCH permissions on the GitHub issues endpoint.",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ 'https://api.github.com/repos/EliasBWGarcia/fretboard-trainer/issues/' + $json.number }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "githubApi",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{\"state\":\"closed\"}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "credentials": {
+        "githubApi": {
+          "id": "jomcNGBDchpZwldW",
+          "name": "Software Factory - Github"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Test Issue IDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Test Issue IDs": {
+      "main": [
+        [
+          {
+            "node": "Close Issues",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "saveExecutionProgress": true,
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "executionOrder": "v1"
+  },
+  "active": false
+}

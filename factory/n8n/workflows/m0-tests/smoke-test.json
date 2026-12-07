@@ -1,0 +1,49 @@
+{
+  "name": "Software Factory | M0 - Smoke Test",
+  "nodes": [
+    {
+      "id": "a422c5f7-8103-4629-97ea-2a946431d4d8",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "86fd72b3-bb41-4a6f-9f48-6d3e337bd2de",
+      "name": "Code",
+      "notes": "Why Code: Edit Fields considered — this smoke test explicitly checks JavaScript execution.",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return [\n  {\n    json: {\n      project: \"Software Factory\",\n      milestone: \"M0\",\n      status: \"success\",\n      timestamp: new Date().toISOString()\n    }\n  }\n];"
+      }
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false
+}
