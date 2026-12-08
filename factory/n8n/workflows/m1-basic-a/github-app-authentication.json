@@ -1,0 +1,154 @@
+{
+  "name": "Factory - Github App Authentication",
+  "nodes": [
+    {
+      "parameters": {
+        "useJson": true,
+        "claimsJson": "={{ JSON.stringify({\n  iss: \"6114731\",\n  iat: Math.floor(Date.now() / 1000) - 60,\n  exp: Math.floor(Date.now() / 1000) + 540\n}) }}\n  \n  ",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.jwt",
+      "typeVersion": 1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "37a477f9-2b90-4a2e-8f65-0b73412756a6",
+      "name": "JWT",
+      "credentials": {
+        "jwtAuth": {
+          "id": "HeLn5kc5YVDoKayZ",
+          "name": "Github App - Fretboard Factory"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://api.github.com/repos/EliasBWGarcia/fretboard-trainer/installation",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.token }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2026-03-10"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        448,
+        0
+      ],
+      "id": "4098d9cb-316e-40e5-8526-eea1eae549f6",
+      "name": "Get Installation ID"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.access_tokens_url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('JWT').first().json.token }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-GitHub-Api-Version",
+              "value": "2026-03-10"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        672,
+        0
+      ],
+      "id": "8d21e487-385c-4b17-babd-ae60d6c74623",
+      "name": "Get Installation Access Token"
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        48,
+        0
+      ],
+      "id": "2493f981-d4dc-4a2a-ab0d-09159d0dab66",
+      "name": "When Executed by Another Workflow"
+    }
+  ],
+  "connections": {
+    "JWT": {
+      "main": [
+        [
+          {
+            "node": "Get Installation ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Installation ID": {
+      "main": [
+        [
+          {
+            "node": "Get Installation Access Token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Installation Access Token": {
+      "main": [
+        []
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "JWT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveExecutionProgress": false,
+    "saveManualExecutions": false,
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "active": true
+}

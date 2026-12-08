@@ -1,6 +1,6 @@
-# Projektstatus – 7. december 2026
+# Projektstatus – 8. december 2026
 
-**M0: Den tekniske opsætning er verificeret.** Milepælen afventer gennemgang af dokumentationen og opdatering af den private rapport. Næste milepæl er **M1 Basic A**. Factoryens refinement-flow, runner og case-applikation er fortsat planlagt.
+**M0: Den tekniske opsætning er verificeret.** Milepælen afventer gennemgang af dokumentationen og opdatering af den private rapport. M1 Basic A er i gang. Factoryens refinement-flow, runner og case-applikation er fortsat planlagt.
 
 | Område | Verificeret i M0 |
 |---|---|
@@ -10,8 +10,16 @@
 | Modeller | Basic LLM Chain med `gpt-4.1-mini` og den eksisterende OpenAI-credential bestod den manuelle test. Codex CLI returnerede det forventede svar i en ikke-interaktiv test med skrivebeskyttet sandbox. |
 | Eksport | Fem inaktive workflows med i alt 14 noder er eksporteret, JSON-kontrolleret og pushet til GitHub. Genimport er ikke funktionstestet. |
 
+## M1 Basic A – 8. december 2026
+
+| Delopgave | Leverance og status |
+|---|---|
+| M1.1 | Gennemført. [Specifikationsskabelonen](../factory/templates/specification-template.md) fastlægger bl.a. formål, krav, acceptkriterier og testkrav. |
+| M1.2 | Gennemført. [Refinement-prompten](../factory/prompts/refinement-prompt.md) instruerer modellen i at omsætte et issue til en testbar specifikation efter skabelonen. |
+| M1.3 | Gennemført. GitHub App, bot-identitet, rettigheder og kald af authentication-subworkflow er funktionstestet. De to [workflow-eksporter](../factory/n8n/workflows/m1-basic-a/) og dokumentationen er kontrolleret. |
+
+**Versionsforskellen er løst.** Efter publiceringen bekræftede MCP, at både den gemte og den publicerede definition indeholder forbindelsen fra subworkflow-triggeren til JWT-noden. Eksporten matcher begge. Funktionaliteten er manuelt testet. Automatiseret produktionseksekvering er endnu ikke verificeret. Se [evalueringsloggen](evaluation.md#m13-github-app-og-autentificering-8-december-2026).
+
 ## Næste trin
 
-1. Gennemgå M0-dokumentationen og indarbejd målinger og begrænsninger i den private rapport. Se [evalueringsloggen](evaluation.md).
-2. Gennemfør M1 Basic A med specifikationsskabelon, refinement-prompt og de tre planlagte workflows. Afklar hvordan menneskelige kommentarer genkendes, før kommentarbaserede tilstandsovergange aktiveres. Afprøv derefter forløbet fra idé til manuel QA og Done.
-3. Følg [milepælsplanen](plan.md) for M2–M7. Registrér dato, ændring, issue/PR eller commit, testresultat, hindringer og næste trin. Gem workflow-eksporter efter verificerede ændringer, og opdatér evaluering og rapport løbende.
+**M1.4 – Refinement Workflow.** Skabelon og prompt skal for første gang afprøves sammen i refinement-flowet. Menneskelig godkendelse skal autoriseres og testes, før kommentarer får lov til at udløse tilstandsovergange. De øvrige milepæle følger [projektplanen](plan.md).
