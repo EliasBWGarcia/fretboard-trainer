@@ -1,0 +1,883 @@
+{
+  "name": "Factory - Refinement",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -112
+      ],
+      "id": "164bae68-21c0-486a-b6a7-b31fb0ee01a5",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "W3lldCL2O3fuNCra",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/W3lldCL2O3fuNCra",
+          "cachedResultName": "Factory - Github App Authentication"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        224,
+        0
+      ],
+      "id": "0763c9e9-da36-4f8d-a6fa-4d2e4406f335",
+      "name": "Authenticate Github"
+    },
+    {
+      "parameters": {
+        "url": "https://api.github.com/repos/EliasBWGarcia/fretboard-trainer/issues",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "state",
+              "value": "open"
+            },
+            {
+              "name": "labels",
+              "value": "Ideas"
+            },
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.token }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-Github-Api-Version",
+              "value": "2026-03-10"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        448,
+        0
+      ],
+      "id": "f03917ca-484e-463a-ab53-35d1ccccc97c",
+      "name": "Get Ideas"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst OWNER_ID = 179688334;\n\nconst STATE_LABELS = [\n  'Ideas',\n  'Refining',\n  'Ready for approval',\n  'Approved',\n  'Building',\n  'Waiting for you',\n  'Stuck',\n  'Your QA',\n  'Done'\n];\n\nreturn $input.all().filter(item => {\n  const issue = item.json;\n\n  const labels = (issue.labels ?? [])\n    .map(label => label.name);\n\n  const stateLabels = labels.filter(label =>\n    STATE_LABELS.includes(label)\n  );\n\n  return (\n    Number.isInteger(issue.number) &&\n    issue.user?.id === OWNER_ID &&\n    issue.state === 'open' &&\n    !issue.pull_request &&\n    stateLabels.length === 1 &&\n    stateLabels[0] === 'Ideas' &&\n    typeof issue.title === 'string' &&\n    issue.title.trim().length > 0 &&\n    typeof issue.body === 'string' &&\n    issue.body.trim().length > 0\n  );\n})\n  .sort((a, b) => a.json.number - b.json.number)\n  .slice(0, 1);\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ],
+      "id": "7ec360bb-f874-48eb-9e9a-d402c0f7b889",
+      "name": "Validate Issue"
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "=https://api.github.com/repos/EliasBWGarcia/fretboard-trainer/issues/{{ $json.number }}/labels",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Authenticate Github').first().json.token }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-Github-Api-Version",
+              "value": "2026-03-10"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "=\n{{ JSON.stringify({\n  labels: $json.labels\n    .map(label => label.name)\n    .filter(name => name !== 'Ideas')\n    .concat('Refining')\n}) }}\n  ",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1328,
+        0
+      ],
+      "id": "727c8a07-c161-4cb2-a910-0ddc163b7969",
+      "name": "Set Refining"
+    },
+    {
+      "parameters": {
+        "url": "https://api.github.com/repos/EliasBWGarcia/fretboard-trainer/contents/factory/templates/specification-template.md",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Authenticate Github').first().json.token }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/vnd.github.raw+json"
+            },
+            {
+              "name": "X-Github-Api-Version",
+              "value": "2026-03-10"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1536,
+        0
+      ],
+      "id": "6110feb8-f82b-421d-9b7c-8a1fb60543c7",
+      "name": "Get Specification Template",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "url": "https://api.github.com/repos/EliasBWGarcia/fretboard-trainer/contents/factory/prompts/refinement-prompt.md",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Authenticate Github').first().json.token }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/vnd.github.raw+json"
+            },
+            {
+              "name": "X-Github-Api-Version",
+              "value": "2026-03-10"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1776,
+        0
+      ],
+      "id": "758134d0-8c4e-4e0d-8bf0-e3b8904a7cb1",
+      "name": "Get Refinement Prompt",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "url": "https://api.github.com/repos/EliasBWGarcia/fretboard-trainer/contents/docs/plan.md",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Authenticate Github').first().json.token }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/vnd.github.raw+json"
+            },
+            {
+              "name": "X-Github-Api-Version",
+              "value": "2026-03-10"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2000,
+        0
+      ],
+      "id": "39269b3f-a0af-467f-8190-4011867175a3",
+      "name": "Get Project Context",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst issues = $('Validate Issue').all();\n\nif (issues.length !== 1) {\n  throw new Error('Expected exactly one validated issue');\n}\n\nconst issue = issues[0].json;\n\nconst template = $('Get Specification Template')\n  .first().json.data;\n\nconst refinementPrompt = $('Get Refinement Prompt')\n  .first().json.data;\n\nconst plan = $('Get Project Context')\n  .first().json.data.replace(/\\r\\n/g, '\\n');\n\n// Extract the relevant case section from plan.md\nconst caseSection = plan\n  .split(/^## /m)\n  .find(section =>\n    section.startsWith('Case: Guitar Fretboard Trainer\\n')\n  );\n\nif (!caseSection) {\n  throw new Error('Project context section not found');\n}\n\n// Separate the case description from the backlog\nconst [caseDescription, backlogSection = ''] =\n  caseSection.split(/^### Foreløbig backlog.*$/m);\n\nconst backlog = backlogSection\n  .split('\\n')\n  .filter(line => /^\\d+\\.\\s/.test(line))\n  .join('\\n');\n\nconst projectContext = [\n  'The following describes the planned project scope,',\n  'not necessarily existing functionality.',\n  '',\n  caseDescription.trim(),\n  '',\n  'Backlog (context only, not additional requirements):',\n  backlog\n].join('\\n');\n\n// Map prompt placeholders to their values\nconst variables = {\n  project_context: projectContext,\n  specification_template: template.trim(),\n  issue_title: issue.title.trim(),\n  issue_body: issue.body.trim(),\n  previous_specification: 'None',\n  human_feedback: 'None'\n};\n\n// Construct the final prompt\nconst prompt = refinementPrompt.replace(\n  /\\{\\{([a-z_]+)\\}\\}/g,\n  (match, key) => {\n    if (!Object.hasOwn(variables, key)) {\n      throw new Error(`Unknown placeholder: ${key}`);\n    }\n\n    return variables[key];\n  }\n);\n\nreturn [\n  {\n    json: {\n      issueNumber: issue.number,\n      prompt: prompt.trim()\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2224,
+        0
+      ],
+      "id": "6be802be-e9b2-4863-a20d-65a43f432775",
+      "name": "Build Prompt"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.prompt }}",
+        "hasOutputParser": true,
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        2448,
+        0
+      ],
+      "id": "44233b40-722e-4038-9d27-f36571c2c29c",
+      "name": "Basic LLM Chain",
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1-mini"
+        },
+        "responsesApiEnabled": false,
+        "options": {
+          "maxTokens": 3000,
+          "temperature": 0.2,
+          "timeout": 60000,
+          "maxRetries": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        2384,
+        208
+      ],
+      "id": "a2eeb4c6-d1ef-4343-bd49-cdfbeadf742b",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "lOVlfwrP9eQn7x4d",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "\n{\n  \"type\": \"object\",\n  \"properties\": {\n    \"title\": {\n      \"type\": \"string\"\n    },\n    \"objective\": {\n      \"type\": \"string\"\n    },\n    \"context\": {\n      \"type\": \"string\"\n    },\n    \"functional_requirements\": {\n      \"type\": \"array\",\n      \"items\": { \"type\": \"string\" }\n    },\n    \"technical_constraints\": {\n      \"type\": \"array\",\n      \"items\": { \"type\": \"string\" }\n    },\n    \"acceptance_criteria\": {\n      \"type\": \"array\",\n      \"items\": { \"type\": \"string\" }\n    },\n    \"testing_requirements\": {\n      \"type\": \"array\",\n      \"items\": { \"type\": \"string\" }\n    },\n    \"out_of_scope\": {\n      \"type\": \"array\",\n      \"items\": { \"type\": \"string\" }\n    },\n    \"assumptions\": {\n      \"type\": \"array\",\n      \"items\": { \"type\": \"string\" }\n    },\n    \"open_questions\": {\n      \"type\": \"array\",\n      \"items\": { \"type\": \"string\" }\n    }\n  },\n  \"required\": [\n    \"title\",\n    \"objective\",\n    \"context\",\n    \"functional_requirements\",\n    \"technical_constraints\",\n    \"acceptance_criteria\",\n    \"testing_requirements\",\n    \"out_of_scope\",\n    \"assumptions\",\n    \"open_questions\"\n  ],\n  \"additionalProperties\": false\n}\n"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        2592,
+        208
+      ],
+      "id": "80a79da3-e6ed-4f43-9587-306cb20f6341",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst spec = $input.first().json.output;\nconst issueNumber = $('Build Prompt').first().json.issueNumber;\n\nif (!spec || typeof spec !== 'object') {\n  throw new Error('Specification output is missing');\n}\n\nif (!Number.isInteger(issueNumber)) {\n  throw new Error('Invalid issue number');\n}\n\n// Convert arrays into Markdown bullet lists\nfunction toMarkdownList(items) {\n  if (!Array.isArray(items)) {\n    throw new Error('Expected an array');\n  }\n\n  return items.length > 0\n    ? items.map(item => `- ${item}`).join('\\n')\n    : 'None';\n}\n\n// Construct the GitHub comment\nconst markdown = [\n  `<!-- factory:specification issue=${issueNumber} revision=1 -->`,\n  `# Specification: ${spec.title}`,\n  '',\n  '## Objective',\n  spec.objective,\n  '',\n  '## Context',\n  spec.context,\n  '',\n  '## Functional Requirements',\n  toMarkdownList(spec.functional_requirements),\n  '',\n  '## Technical Constraints',\n  toMarkdownList(spec.technical_constraints),\n  '',\n  '## Acceptance Criteria',\n  toMarkdownList(spec.acceptance_criteria),\n  '',\n  '## Testing Requirements',\n  toMarkdownList(spec.testing_requirements),\n  '',\n  '## Out of Scope',\n  toMarkdownList(spec.out_of_scope),\n  '',\n  '## Assumptions',\n  toMarkdownList(spec.assumptions),\n  '',\n  '## Open Questions',\n  toMarkdownList(spec.open_questions),\n  '',\n  '---',\n  '*Automatically generated by the Software Factory.*',\n  '*Human review and approval required.*'\n].join('\\n');\n\nreturn [\n  {\n    json: {\n      issueNumber,\n      specification: spec,\n      markdown\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2816,
+        0
+      ],
+      "id": "f042473e-709a-4574-aacc-829f9c52f6f9",
+      "name": "Format Specification"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.github.com/repos/EliasBWGarcia/fretboard-trainer/issues/{{ $json.issueNumber }}/comments",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Authenticate Github').first().json.token }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-Github-Api-Version",
+              "value": "2026-03-10"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "=\n{{ JSON.stringify({\n  body: $json.markdown\n}) }}\n  ",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        3040,
+        0
+      ],
+      "id": "b627fb79-033d-4703-a2d4-c4ca363064e3",
+      "name": "Post Specification",
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/repos/EliasBWGarcia/fretboard-trainer/issues/{{ $json.number }}/comments",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Authenticate Github').first().json.token }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-Github-Api-Version",
+              "value": "2026-03-10"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        896,
+        0
+      ],
+      "id": "747c21e0-f786-4109-bc93-c7a147327f57",
+      "name": "Get Existing Comments"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst issue = $('Validate Issue').first().json;\nconst response = $input.first().json;\n\nconst BOT_ID = 366469259;\n\n// Validate the API response\nif (\n  response.statusCode !== 200 ||\n  !Array.isArray(response.body)\n) {\n  throw new Error('Invalid comments response');\n}\n\n// Stop if not all comments have been retrieved\nconst linkHeader = response.headers?.link ?? '';\n\nif (/rel=\"next\"/i.test(linkHeader)) {\n  throw new Error(\n    'Additional comment pages must be retrieved'\n  );\n}\n\nconst comments = response.body;\n\nconst markerPattern = new RegExp(\n  `^<!-- factory:specification issue=${issue.number} revision=[1-9][0-9]* -->$`\n);\n\n// Find an existing specification from our bot\nconst existingSpecification = comments.find(comment =>\n  comment.user?.id === BOT_ID &&\n  typeof comment.body === 'string' &&\n  markerPattern.test(\n    comment.body.split(/\\r?\\n/)[0]\n  )\n);\n\n// Prevent duplicate specification generation\nif (existingSpecification) {\n  throw new Error(\n    `Specification already exists for issue #${issue.number}. ` +\n    `Comment ID: ${existingSpecification.id}`\n  );\n}\n\n// Continue with the original issue data\nreturn [{ json: issue }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        0
+      ],
+      "id": "560029e8-26e0-4b8a-bb4e-07abcaa4ae92",
+      "name": "Check Existing Specification"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/repos/EliasBWGarcia/fretboard-trainer/issues/{{ $('Build Prompt').first().json.issueNumber }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Authenticate Github').first().json.token }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-Github-Api-Version",
+              "value": "2026-03-10"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        3264,
+        0
+      ],
+      "id": "be0681a6-cea8-428f-87db-e929347e7b74",
+      "name": "Get Current Issue"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst issue = $input.first().json;\nconst expectedIssue = $('Build Prompt').first().json.issueNumber;\n\nconst STATE_LABELS = [\n  'Ideas',\n  'Refining',\n  'Ready for approval',\n  'Approved',\n  'Building',\n  'Waiting for you',\n  'Stuck',\n  'Your QA',\n  'Done'\n];\n\nconst labels = (issue.labels ?? [])\n  .map(label => label.name);\n\nconst stateLabels = labels.filter(label =>\n  STATE_LABELS.includes(label)\n);\n\nif (\n  issue.number !== expectedIssue ||\n  issue.user?.id !== 179688334 ||\n  issue.state !== 'open' ||\n  issue.pull_request ||\n  stateLabels.length !== 1 ||\n  stateLabels[0] !== 'Refining'\n) {\n  throw new Error(\n    'Invalid state transition: expected an open owner issue in Refining'\n  );\n}\n\nreturn [\n  {\n    json: {\n      issueNumber: issue.number,\n      labels: labels\n        .filter(label => label !== 'Refining')\n        .concat('Ready for approval')\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3488,
+        0
+      ],
+      "id": "6a106051-a7d4-4ee7-ab2d-7f7c70c35b1c",
+      "name": "Validate Current State",
+      "executeOnce": false
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "=https://api.github.com/repos/EliasBWGarcia/fretboard-trainer/issues/{{ $json.issueNumber }}/labels",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Authenticate Github').first().json.token }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-Github-Api-Version",
+              "value": "2026-03-10"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "=\n{{ JSON.stringify({\n  labels: $json.labels\n}) }}\n  ",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        3712,
+        0
+      ],
+      "id": "a7d144b3-d0dc-48df-8aa6-3acc99cf4c36",
+      "name": "Set Ready for Approval"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/repos/EliasBWGarcia/fretboard-trainer/issues/{{ $('Validate Issue').first().json.number }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Authenticate Github').first().json.token }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-Github-Api-Version",
+              "value": "2026-03-10"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2816,
+        192
+      ],
+      "id": "8587cf33-66bf-4aa5-95dd-bf23d7fd632a",
+      "name": "Get Issue After Failere"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst issue = $input.first().json;\nconst expectedIssue = $('Validate Issue').first().json.number;\n\nconst STATE_LABELS = [\n  'Ideas',\n  'Refining',\n  'Ready for approval',\n  'Approved',\n  'Building',\n  'Waiting for you',\n  'Stuck',\n  'Your QA',\n  'Done'\n];\n\nconst labels = (issue.labels ?? [])\n  .map(label => label.name);\n\nconst stateLabels = labels.filter(label =>\n  STATE_LABELS.includes(label)\n);\n\nif (\n  issue.number !== expectedIssue ||\n  issue.user?.id !== 179688334 ||\n  issue.state !== 'open' ||\n  issue.pull_request ||\n  stateLabels.length !== 1 ||\n  stateLabels[0] !== 'Refining'\n) {\n  throw new Error(\n    'Invalid failure state: expected an open owner issue in Refining'\n  );\n}\n\nreturn [\n  {\n    json: {\n      issueNumber: issue.number,\n      labels: labels\n        .filter(label => label !== 'Refining')\n        .concat('Stuck')\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3040,
+        192
+      ],
+      "id": "bdc9538c-8be9-4d7e-b912-113680b4731d",
+      "name": "Validate Failure State",
+      "executeOnce": false
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "=https://api.github.com/repos/EliasBWGarcia/fretboard-trainer/issues/{{ $json.issueNumber }}/labels",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Authenticate Github').first().json.token }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-Github-Api-Version",
+              "value": "2026-03-10"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "=\n{{ JSON.stringify({\n  labels: $json.labels\n}) }}\n  ",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        3264,
+        192
+      ],
+      "id": "ee2a2fa6-5229-43d6-b281-b208e6421e1a",
+      "name": "Set Stuck"
+    },
+    {
+      "parameters": {
+        "errorMessage": "= Refinement failed for issue #{{ $('Validate Issue').first().json.number }}. Issue moved to Stuck. Human intervention required.   "
+      },
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        3488,
+        192
+      ],
+      "id": "cf913598-1700-486f-9fa6-846d0e90cdc4",
+      "name": "Stop and Error"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        96
+      ],
+      "id": "c23dd627-c9f0-4237-bd5f-796f1b7593c7",
+      "name": "Schedule Trigger"
+    }
+  ],
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Authenticate Github",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Authenticate Github": {
+      "main": [
+        [
+          {
+            "node": "Get Ideas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Ideas": {
+      "main": [
+        [
+          {
+            "node": "Validate Issue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Issue": {
+      "main": [
+        [
+          {
+            "node": "Get Existing Comments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Refining": {
+      "main": [
+        [
+          {
+            "node": "Get Specification Template",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Specification Template": {
+      "main": [
+        [
+          {
+            "node": "Get Refinement Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Refinement Prompt": {
+      "main": [
+        [
+          {
+            "node": "Get Project Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Project Context": {
+      "main": [
+        [
+          {
+            "node": "Build Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Prompt": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Format Specification",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get Issue After Failere",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Specification": {
+      "main": [
+        [
+          {
+            "node": "Post Specification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post Specification": {
+      "main": [
+        [
+          {
+            "node": "Get Current Issue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Existing Comments": {
+      "main": [
+        [
+          {
+            "node": "Check Existing Specification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Existing Specification": {
+      "main": [
+        [
+          {
+            "node": "Set Refining",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Current Issue": {
+      "main": [
+        [
+          {
+            "node": "Validate Current State",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Current State": {
+      "main": [
+        [
+          {
+            "node": "Set Ready for Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Issue After Failere": {
+      "main": [
+        [
+          {
+            "node": "Validate Failure State",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Failure State": {
+      "main": [
+        [
+          {
+            "node": "Set Stuck",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Stuck": {
+      "main": [
+        [
+          {
+            "node": "Stop and Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Authenticate Github",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "callerPolicy": "workflowsFromSameOwner",
+    "executionTimeout": 180,
+    "availableInMCP": false
+  },
+  "active": true
+}
