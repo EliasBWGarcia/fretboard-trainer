@@ -44,69 +44,8 @@
     },
     {
       "parameters": {
-        "url": "https://api.github.com/repos/EliasBWGarcia/fretboard-trainer/issues",
-        "sendQuery": true,
-        "queryParameters": {
-          "parameters": [
-            {
-              "name": "state",
-              "value": "open"
-            },
-            {
-              "name": "labels",
-              "value": "Ideas"
-            },
-            {
-              "name": "per_page",
-              "value": "100"
-            }
-          ]
-        },
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Authorization",
-              "value": "=Bearer {{ $json.token }}"
-            },
-            {
-              "name": "Accept",
-              "value": "application/vnd.github+json"
-            },
-            {
-              "name": "X-Github-Api-Version",
-              "value": "2026-03-10"
-            }
-          ]
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.5,
-      "position": [
-        448,
-        0
-      ],
-      "id": "f03917ca-484e-463a-ab53-35d1ccccc97c",
-      "name": "Get Ideas"
-    },
-    {
-      "parameters": {
-        "jsCode": "\nconst OWNER_ID = 179688334;\n\nconst STATE_LABELS = [\n  'Ideas',\n  'Refining',\n  'Ready for approval',\n  'Approved',\n  'Building',\n  'Waiting for you',\n  'Stuck',\n  'Your QA',\n  'Done'\n];\n\nreturn $input.all().filter(item => {\n  const issue = item.json;\n\n  const labels = (issue.labels ?? [])\n    .map(label => label.name);\n\n  const stateLabels = labels.filter(label =>\n    STATE_LABELS.includes(label)\n  );\n\n  return (\n    Number.isInteger(issue.number) &&\n    issue.user?.id === OWNER_ID &&\n    issue.state === 'open' &&\n    !issue.pull_request &&\n    stateLabels.length === 1 &&\n    stateLabels[0] === 'Ideas' &&\n    typeof issue.title === 'string' &&\n    issue.title.trim().length > 0 &&\n    typeof issue.body === 'string' &&\n    issue.body.trim().length > 0\n  );\n})\n  .sort((a, b) => a.json.number - b.json.number)\n  .slice(0, 1);\n"
-      },
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        672,
-        0
-      ],
-      "id": "7ec360bb-f874-48eb-9e9a-d402c0f7b889",
-      "name": "Validate Issue"
-    },
-    {
-      "parameters": {
         "method": "PUT",
-        "url": "=https://api.github.com/repos/EliasBWGarcia/fretboard-trainer/issues/{{ $json.number }}/labels",
+        "url": "=https://api.github.com/repos/EliasBWGarcia/fretboard-trainer/issues/{{ $json.issueNumber }}/labels",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -126,13 +65,13 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "=\n{{ JSON.stringify({\n  labels: $json.labels\n    .map(label => label.name)\n    .filter(name => name !== 'Ideas')\n    .concat('Refining')\n}) }}\n  ",
+        "jsonBody": "={{ JSON.stringify({\n  labels: $json.labels\n}) }}",
         "options": {}
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        1328,
+        1792,
         0
       ],
       "id": "727c8a07-c161-4cb2-a910-0ddc163b7969",
@@ -163,7 +102,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        1536,
+        1984,
         0
       ],
       "id": "6110feb8-f82b-421d-9b7c-8a1fb60543c7",
@@ -195,7 +134,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        1776,
+        2224,
         0
       ],
       "id": "758134d0-8c4e-4e0d-8bf0-e3b8904a7cb1",
@@ -227,7 +166,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        2000,
+        2448,
         0
       ],
       "id": "39269b3f-a0af-467f-8190-4011867175a3",
@@ -236,12 +175,12 @@
     },
     {
       "parameters": {
-        "jsCode": "\nconst issues = $('Validate Issue').all();\n\nif (issues.length !== 1) {\n  throw new Error('Expected exactly one validated issue');\n}\n\nconst issue = issues[0].json;\n\nconst template = $('Get Specification Template')\n  .first().json.data;\n\nconst refinementPrompt = $('Get Refinement Prompt')\n  .first().json.data;\n\nconst plan = $('Get Project Context')\n  .first().json.data.replace(/\\r\\n/g, '\\n');\n\n// Extract the relevant case section from plan.md\nconst caseSection = plan\n  .split(/^## /m)\n  .find(section =>\n    section.startsWith('Case: Guitar Fretboard Trainer\\n')\n  );\n\nif (!caseSection) {\n  throw new Error('Project context section not found');\n}\n\n// Separate the case description from the backlog\nconst [caseDescription, backlogSection = ''] =\n  caseSection.split(/^### Foreløbig backlog.*$/m);\n\nconst backlog = backlogSection\n  .split('\\n')\n  .filter(line => /^\\d+\\.\\s/.test(line))\n  .join('\\n');\n\nconst projectContext = [\n  'The following describes the planned project scope,',\n  'not necessarily existing functionality.',\n  '',\n  caseDescription.trim(),\n  '',\n  'Backlog (context only, not additional requirements):',\n  backlog\n].join('\\n');\n\n// Map prompt placeholders to their values\nconst variables = {\n  project_context: projectContext,\n  specification_template: template.trim(),\n  issue_title: issue.title.trim(),\n  issue_body: issue.body.trim(),\n  previous_specification: 'None',\n  human_feedback: 'None'\n};\n\n// Construct the final prompt\nconst prompt = refinementPrompt.replace(\n  /\\{\\{([a-z_]+)\\}\\}/g,\n  (match, key) => {\n    if (!Object.hasOwn(variables, key)) {\n      throw new Error(`Unknown placeholder: ${key}`);\n    }\n\n    return variables[key];\n  }\n);\n\nreturn [\n  {\n    json: {\n      issueNumber: issue.number,\n      prompt: prompt.trim()\n    }\n  }\n];\n"
+        "jsCode": "\nconst tasks = $('Select Refinement Task').all();\n\nif (tasks.length !== 1) {\n  throw new Error('Expected exactly one refinement task');\n}\n\nconst task = tasks[0].json;\nconst issue = $('Get Issue Before Refining').first().json;\n\n// Validate task metadata\nif (\n  issue.number !== task.number ||\n  !Number.isSafeInteger(task.revision) ||\n  task.revision < 1\n) {\n  throw new Error('Invalid refinement task');\n}\n\nconst template = $('Get Specification Template')\n  .first().json.data;\n\nconst refinementPrompt = $('Get Refinement Prompt')\n  .first().json.data;\n\nconst plan = $('Get Project Context')\n  .first().json.data.replace(/\\r\\n/g, '\\n');\n\n// Extract the relevant case section from plan.md\nconst caseSection = plan\n  .split(/^## /m)\n  .find(section =>\n    section.startsWith('Case: Guitar Fretboard Trainer\\n')\n  );\n\nif (!caseSection) {\n  throw new Error('Project context section not found');\n}\n\n// Separate the case description from the backlog\nconst [caseDescription, backlogSection = ''] =\n  caseSection.split(/^### Foreløbig backlog.*$/m);\n\nconst backlog = backlogSection\n  .split('\\n')\n  .filter(line => /^\\d+\\.\\s/.test(line))\n  .join('\\n');\n\nconst projectContext = [\n  'The following describes the planned project scope,',\n  'not necessarily existing functionality.',\n  '',\n  caseDescription.trim(),\n  '',\n  'Backlog (context only, not additional requirements):',\n  backlog\n].join('\\n');\n\n// Map prompt placeholders to their values\nconst variables = {\n  project_context: projectContext,\n  specification_template: template.trim(),\n  issue_title: issue.title.trim(),\n  issue_body: issue.body.trim(),\n  previous_specification: task.previousSpecification,\n  human_feedback: task.humanFeedback\n};\n\n// Construct the final prompt\nconst prompt = refinementPrompt.replace(\n  /\\{\\{([a-z_]+)\\}\\}/g,\n  (match, key) => {\n    if (!Object.hasOwn(variables, key)) {\n      throw new Error(`Unknown placeholder: ${key}`);\n    }\n\n    return variables[key];\n  }\n);\n\nreturn [\n  {\n    json: {\n      issueNumber: issue.number,\n      revision: task.revision,\n      feedbackThrough: task.feedbackThrough,\n      prompt: prompt.trim()\n    }\n  }\n];\n"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2224,
+        2672,
         0
       ],
       "id": "6be802be-e9b2-4863-a20d-65a43f432775",
@@ -257,7 +196,7 @@
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.9,
       "position": [
-        2448,
+        2896,
         0
       ],
       "id": "44233b40-722e-4038-9d27-f36571c2c29c",
@@ -283,7 +222,7 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.3,
       "position": [
-        2384,
+        2832,
         208
       ],
       "id": "a2eeb4c6-d1ef-4343-bd49-cdfbeadf742b",
@@ -303,7 +242,7 @@
       "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
       "typeVersion": 1.3,
       "position": [
-        2592,
+        3040,
         208
       ],
       "id": "80a79da3-e6ed-4f43-9587-306cb20f6341",
@@ -311,12 +250,12 @@
     },
     {
       "parameters": {
-        "jsCode": "\nconst spec = $input.first().json.output;\nconst issueNumber = $('Build Prompt').first().json.issueNumber;\n\nif (!spec || typeof spec !== 'object') {\n  throw new Error('Specification output is missing');\n}\n\nif (!Number.isInteger(issueNumber)) {\n  throw new Error('Invalid issue number');\n}\n\n// Convert arrays into Markdown bullet lists\nfunction toMarkdownList(items) {\n  if (!Array.isArray(items)) {\n    throw new Error('Expected an array');\n  }\n\n  return items.length > 0\n    ? items.map(item => `- ${item}`).join('\\n')\n    : 'None';\n}\n\n// Construct the GitHub comment\nconst markdown = [\n  `<!-- factory:specification issue=${issueNumber} revision=1 -->`,\n  `# Specification: ${spec.title}`,\n  '',\n  '## Objective',\n  spec.objective,\n  '',\n  '## Context',\n  spec.context,\n  '',\n  '## Functional Requirements',\n  toMarkdownList(spec.functional_requirements),\n  '',\n  '## Technical Constraints',\n  toMarkdownList(spec.technical_constraints),\n  '',\n  '## Acceptance Criteria',\n  toMarkdownList(spec.acceptance_criteria),\n  '',\n  '## Testing Requirements',\n  toMarkdownList(spec.testing_requirements),\n  '',\n  '## Out of Scope',\n  toMarkdownList(spec.out_of_scope),\n  '',\n  '## Assumptions',\n  toMarkdownList(spec.assumptions),\n  '',\n  '## Open Questions',\n  toMarkdownList(spec.open_questions),\n  '',\n  '---',\n  '*Automatically generated by the Software Factory.*',\n  '*Human review and approval required.*'\n].join('\\n');\n\nreturn [\n  {\n    json: {\n      issueNumber,\n      specification: spec,\n      markdown\n    }\n  }\n];\n"
+        "jsCode": "\nconst spec = $input.first().json.output;\nconst task = $('Build Prompt').first().json;\n\nconst {\n  issueNumber,\n  revision,\n  feedbackThrough\n} = task;\n\n// Validate specification output\nif (!spec || typeof spec !== 'object') {\n  throw new Error('Specification output is missing');\n}\n\n// Validate metadata\nif (\n  !Number.isSafeInteger(issueNumber) ||\n  issueNumber < 1 ||\n  !Number.isSafeInteger(revision) ||\n  revision < 1\n) {\n  throw new Error('Invalid specification metadata');\n}\n\nif (revision === 1 && feedbackThrough !== null) {\n  throw new Error('Unexpected feedback ID for initial specification');\n}\n\nif (\n  revision > 1 &&\n  (\n    !Number.isSafeInteger(feedbackThrough) ||\n    feedbackThrough < 1\n  )\n) {\n  throw new Error('Missing or invalid feedback ID');\n}\n\n// Construct the metadata marker\nconst marker = revision === 1\n  ? `<!-- factory:specification issue=${issueNumber} revision=${revision} -->`\n  : `<!-- factory:specification issue=${issueNumber} revision=${revision} feedback_through=${feedbackThrough} -->`;\n\n// Convert arrays into Markdown bullet lists\nfunction toMarkdownList(items) {\n  if (!Array.isArray(items)) {\n    throw new Error('Expected an array');\n  }\n\n  return items.length > 0\n    ? items.map(item => `- ${item}`).join('\\n')\n    : 'None';\n}\n\n// Construct the GitHub comment\nconst markdown = [\n  marker,\n  `# Specification: ${spec.title}`,\n  `**Revision: ${revision}**`,\n  '',\n  '## Objective',\n  spec.objective,\n  '',\n  '## Context',\n  spec.context,\n  '',\n  '## Functional Requirements',\n  toMarkdownList(spec.functional_requirements),\n  '',\n  '## Technical Constraints',\n  toMarkdownList(spec.technical_constraints),\n  '',\n  '## Acceptance Criteria',\n  toMarkdownList(spec.acceptance_criteria),\n  '',\n  '## Testing Requirements',\n  toMarkdownList(spec.testing_requirements),\n  '',\n  '## Out of Scope',\n  toMarkdownList(spec.out_of_scope),\n  '',\n  '## Assumptions',\n  toMarkdownList(spec.assumptions),\n  '',\n  '## Open Questions',\n  toMarkdownList(spec.open_questions),\n  '',\n  '---',\n  '*Automatically generated by the Software Factory.*',\n  '*Human review and approval required.*'\n].join('\\n');\n\nreturn [\n  {\n    json: {\n      issueNumber,\n      revision,\n      feedbackThrough,\n      specification: spec,\n      markdown\n    }\n  }\n];\n"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2816,
+        3264,
         0
       ],
       "id": "f042473e-709a-4574-aacc-829f9c52f6f9",
@@ -357,7 +296,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        3040,
+        3488,
         0
       ],
       "id": "b627fb79-033d-4703-a2d4-c4ca363064e3",
@@ -413,19 +352,6 @@
     },
     {
       "parameters": {
-        "jsCode": "\nconst issue = $('Validate Issue').first().json;\nconst response = $input.first().json;\n\nconst BOT_ID = 366469259;\n\n// Validate the API response\nif (\n  response.statusCode !== 200 ||\n  !Array.isArray(response.body)\n) {\n  throw new Error('Invalid comments response');\n}\n\n// Stop if not all comments have been retrieved\nconst linkHeader = response.headers?.link ?? '';\n\nif (/rel=\"next\"/i.test(linkHeader)) {\n  throw new Error(\n    'Additional comment pages must be retrieved'\n  );\n}\n\nconst comments = response.body;\n\nconst markerPattern = new RegExp(\n  `^<!-- factory:specification issue=${issue.number} revision=[1-9][0-9]* -->$`\n);\n\n// Find an existing specification from our bot\nconst existingSpecification = comments.find(comment =>\n  comment.user?.id === BOT_ID &&\n  typeof comment.body === 'string' &&\n  markerPattern.test(\n    comment.body.split(/\\r?\\n/)[0]\n  )\n);\n\n// Prevent duplicate specification generation\nif (existingSpecification) {\n  throw new Error(\n    `Specification already exists for issue #${issue.number}. ` +\n    `Comment ID: ${existingSpecification.id}`\n  );\n}\n\n// Continue with the original issue data\nreturn [{ json: issue }];\n"
-      },
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        1120,
-        0
-      ],
-      "id": "560029e8-26e0-4b8a-bb4e-07abcaa4ae92",
-      "name": "Check Existing Specification"
-    },
-    {
-      "parameters": {
         "url": "=https://api.github.com/repos/EliasBWGarcia/fretboard-trainer/issues/{{ $('Build Prompt').first().json.issueNumber }}",
         "sendHeaders": true,
         "headerParameters": {
@@ -449,7 +375,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        3264,
+        3712,
         0
       ],
       "id": "be0681a6-cea8-428f-87db-e929347e7b74",
@@ -462,7 +388,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3488,
+        3936,
         0
       ],
       "id": "6a106051-a7d4-4ee7-ab2d-7f7c70c35b1c",
@@ -498,7 +424,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        3712,
+        4160,
         0
       ],
       "id": "a7d144b3-d0dc-48df-8aa6-3acc99cf4c36",
@@ -506,7 +432,7 @@
     },
     {
       "parameters": {
-        "url": "=https://api.github.com/repos/EliasBWGarcia/fretboard-trainer/issues/{{ $('Validate Issue').first().json.number }}",
+        "url": "=https://api.github.com/repos/EliasBWGarcia/fretboard-trainer/issues/{{ $('Select Refinement Task').first().json.number }}",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -529,7 +455,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        2816,
+        3264,
         192
       ],
       "id": "8587cf33-66bf-4aa5-95dd-bf23d7fd632a",
@@ -537,12 +463,12 @@
     },
     {
       "parameters": {
-        "jsCode": "\nconst issue = $input.first().json;\nconst expectedIssue = $('Validate Issue').first().json.number;\n\nconst STATE_LABELS = [\n  'Ideas',\n  'Refining',\n  'Ready for approval',\n  'Approved',\n  'Building',\n  'Waiting for you',\n  'Stuck',\n  'Your QA',\n  'Done'\n];\n\nconst labels = (issue.labels ?? [])\n  .map(label => label.name);\n\nconst stateLabels = labels.filter(label =>\n  STATE_LABELS.includes(label)\n);\n\nif (\n  issue.number !== expectedIssue ||\n  issue.user?.id !== 179688334 ||\n  issue.state !== 'open' ||\n  issue.pull_request ||\n  stateLabels.length !== 1 ||\n  stateLabels[0] !== 'Refining'\n) {\n  throw new Error(\n    'Invalid failure state: expected an open owner issue in Refining'\n  );\n}\n\nreturn [\n  {\n    json: {\n      issueNumber: issue.number,\n      labels: labels\n        .filter(label => label !== 'Refining')\n        .concat('Stuck')\n    }\n  }\n];\n"
+        "jsCode": "\nconst issue = $input.first().json;\nconst expectedIssue = $('Select Refinement Task').first().json.number;\n\nconst STATE_LABELS = [\n  'Ideas',\n  'Refining',\n  'Ready for approval',\n  'Approved',\n  'Building',\n  'Waiting for you',\n  'Stuck',\n  'Your QA',\n  'Done'\n];\n\nconst labels = (issue.labels ?? [])\n  .map(label => label.name);\n\nconst stateLabels = labels.filter(label =>\n  STATE_LABELS.includes(label)\n);\n\nif (\n  issue.number !== expectedIssue ||\n  issue.user?.id !== 179688334 ||\n  issue.state !== 'open' ||\n  issue.pull_request ||\n  stateLabels.length !== 1 ||\n  stateLabels[0] !== 'Refining'\n) {\n  throw new Error(\n    'Invalid failure state: expected an open owner issue in Refining'\n  );\n}\n\nreturn [\n  {\n    json: {\n      issueNumber: issue.number,\n      labels: labels\n        .filter(label => label !== 'Refining')\n        .concat('Stuck')\n    }\n  }\n];\n"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3040,
+        3488,
         192
       ],
       "id": "bdc9538c-8be9-4d7e-b912-113680b4731d",
@@ -578,7 +504,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        3264,
+        3712,
         192
       ],
       "id": "ee2a2fa6-5229-43d6-b281-b208e6421e1a",
@@ -586,12 +512,12 @@
     },
     {
       "parameters": {
-        "errorMessage": "= Refinement failed for issue #{{ $('Validate Issue').first().json.number }}. Issue moved to Stuck. Human intervention required.   "
+        "errorMessage": "=Refinement failed for issue #{{ $('Select Refinement Task').first().json.number }}. Issue moved to Stuck. Human intervention required."
       },
       "type": "n8n-nodes-base.stopAndError",
       "typeVersion": 1,
       "position": [
-        3488,
+        3936,
         192
       ],
       "id": "cf913598-1700-486f-9fa6-846d0e90cdc4",
@@ -615,6 +541,127 @@
       ],
       "id": "c23dd627-c9f0-4237-bd5f-796f1b7593c7",
       "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "https://api.github.com/repos/EliasBWGarcia/fretboard-trainer/issues",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "state",
+              "value": "open"
+            },
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.token }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-Github-Api-Version",
+              "value": "2026-03-10"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        448,
+        0
+      ],
+      "id": "f03917ca-484e-463a-ab53-35d1ccccc97c",
+      "name": "Get Candidate Issues"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst OWNER_ID = 179688334;\n\nconst STATE_LABELS = [\n  'Ideas',\n  'Refining',\n  'Ready for approval',\n  'Approved',\n  'Building',\n  'Waiting for you',\n  'Stuck',\n  'Your QA',\n  'Done'\n];\n\nconst ELIGIBLE_STATES = [\n  'Ideas',\n  'Ready for approval'\n];\n\nconst response = $input.first().json;\n\n// Validate the API response\nif (\n  response.statusCode !== 200 ||\n  !Array.isArray(response.body)\n) {\n  throw new Error('Invalid issues response');\n}\n\n// Ensure all issues have been retrieved\nconst linkHeader = response.headers?.link ?? '';\n\nif (/rel=\"next\"/i.test(linkHeader)) {\n  throw new Error(\n    'Additional issue pages must be retrieved'\n  );\n}\n\n// Validate candidate issues\nconst candidates = response.body\n  .filter(issue => {\n    const labels = (issue.labels ?? [])\n      .map(label => label.name);\n\n    const stateLabels = labels.filter(label =>\n      STATE_LABELS.includes(label)\n    );\n\n    return (\n      Number.isInteger(issue.number) &&\n      issue.user?.id === OWNER_ID &&\n      issue.state === 'open' &&\n      !issue.pull_request &&\n      stateLabels.length === 1 &&\n      ELIGIBLE_STATES.includes(stateLabels[0]) &&\n      typeof issue.title === 'string' &&\n      issue.title.trim().length > 0 &&\n      typeof issue.body === 'string' &&\n      issue.body.trim().length > 0\n    );\n  })\n  .sort((a, b) => a.number - b.number);\n\n// Return one n8n item per candidate\nreturn candidates.map(issue => ({\n  json: issue\n}));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ],
+      "id": "7ec360bb-f874-48eb-9e9a-d402c0f7b889",
+      "name": "Validate Candidate Issues"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/repos/EliasBWGarcia/fretboard-trainer/issues/{{ $json.number }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Authenticate Github').first().json.token }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-Github-Api-Version",
+              "value": "2026-03-10"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1344,
+        0
+      ],
+      "id": "d0239f3b-fa03-4f53-9ac3-c649adddf44a",
+      "name": "Get Issue Before Refining"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst OWNER_ID = 179688334;\n\nconst STATE_LABELS = [\n  'Ideas',\n  'Refining',\n  'Ready for approval',\n  'Approved',\n  'Building',\n  'Waiting for you',\n  'Stuck',\n  'Your QA',\n  'Done'\n];\n\nconst issue = $input.first().json;\nconst task = $('Select Refinement Task').first().json;\n\nconst labels = (issue.labels ?? [])\n  .map(label => label.name);\n\nconst stateLabels = labels.filter(label =>\n  STATE_LABELS.includes(label)\n);\n\n// Validate the requested transition\nif (\n  issue.number !== task.number ||\n  issue.user?.id !== OWNER_ID ||\n  issue.state !== 'open' ||\n  issue.pull_request ||\n  stateLabels.length !== 1 ||\n  stateLabels[0] !== task.sourceState ||\n  !['Ideas', 'Ready for approval'].includes(task.sourceState)\n) {\n  throw new Error(\n    `Invalid refinement transition for issue #${task.number}`\n  );\n}\n\n// Prepare the new labels\nconst updatedLabels = labels\n  .filter(label => label !== task.sourceState)\n  .concat('Refining');\n\nreturn [\n  {\n    json: {\n      issueNumber: issue.number,\n      sourceState: task.sourceState,\n      revision: task.revision,\n      labels: updatedLabels\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        0
+      ],
+      "id": "31f4512b-ee37-4d34-a34e-dd3dd908d000",
+      "name": "Validate Refinement Transition"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst OWNER_ID = 179688334;\nconst BOT_ID = 366469259;\n\nconst responses = $input.all();\nconst tasks = [];\n\nfor (let i = 0; i < responses.length; i++) {\n\n  // Recover the issue linked to this HTTP response\n  const issue = $('Validate Candidate Issues')\n    .itemMatching(i).json;\n\n  const response = responses[i].json;\n\n  // Validate comment response\n  if (\n    response.statusCode !== 200 ||\n    !Array.isArray(response.body)\n  ) {\n    throw new Error(\n      `Invalid comments response for issue #${issue.number}`\n    );\n  }\n\n  if (/rel=\"next\"/i.test(response.headers?.link ?? '')) {\n    throw new Error(\n      `Incomplete comment history for issue #${issue.number}`\n    );\n  }\n\n  const comments = response.body;\n\n  const labels = issue.labels.map(label => label.name);\n\n  // Identify specification metadata\n  const markerPattern = new RegExp(\n    `^<!-- factory:specification issue=${issue.number} revision=([1-9][0-9]*)(?: feedback_through=([1-9][0-9]*))? -->$`\n  );\n\n  const specifications = [];\n\n  for (const comment of comments) {\n    if (\n      comment.user?.id !== BOT_ID ||\n      typeof comment.body !== 'string'\n    ) {\n      continue;\n    }\n\n    const firstLine = comment.body.split(/\\r?\\n/)[0];\n    const match = firstLine.match(markerPattern);\n\n    if (match) {\n      specifications.push({\n        id: comment.id,\n        revision: Number(match[1]),\n        feedbackThrough: match[2]\n          ? Number(match[2])\n          : null,\n        body: comment.body\n      });\n    }\n  }\n\n  // Find the latest specification\n  specifications.sort(\n    (a, b) => b.revision - a.revision\n  );\n\n  const latest = specifications[0];\n\n  // Scenario 1: New idea\n  if (labels.includes('Ideas')) {\n\n    // Prevent duplicate initial specifications\n    if (latest) continue;\n\n    tasks.push({\n      json: {\n        ...issue,\n        sourceState: 'Ideas',\n        revision: 1,\n        previousSpecification: 'None',\n        humanFeedback: 'None',\n        feedbackThrough: null\n      },\n      pairedItem: { item: i }\n    });\n\n    continue;\n  }\n\n  // Scenario 2: Revision of an existing specification\n  if (\n    !labels.includes('Ready for approval') ||\n    !latest\n  ) {\n    continue;\n  }\n\n  // Determine which feedback has already been processed\n  const feedbackBoundary =\n    latest.feedbackThrough ?? latest.id;\n\n  // Only accept new comments from the repository owner\n  const feedback = comments\n    .filter(comment =>\n      comment.user?.id === OWNER_ID &&\n      comment.user?.type === 'User' &&\n      !comment.performed_via_github_app &&\n      Number.isSafeInteger(comment.id) &&\n      comment.id > feedbackBoundary &&\n      typeof comment.body === 'string' &&\n      comment.body.trim().length > 0\n    )\n    .sort((a, b) => a.id - b.id);\n\n  // No new human feedback\n  if (feedback.length === 0) continue;\n\n  tasks.push({\n    json: {\n      ...issue,\n      sourceState: 'Ready for approval',\n      revision: latest.revision + 1,\n      previousSpecification: latest.body,\n      humanFeedback: feedback.map(comment =>\n        `Comment ${comment.id}:\\n${comment.body.trim()}`\n      ).join('\\n\\n'),\n      feedbackThrough: feedback[feedback.length - 1].id\n    },\n    pairedItem: { item: i }\n  });\n}\n\n// Process at most one eligible task per execution\nreturn tasks\n  .sort((a, b) => a.json.number - b.json.number)\n  .slice(0, 1);\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        0
+      ],
+      "id": "560029e8-26e0-4b8a-bb4e-07abcaa4ae92",
+      "name": "Select Refinement Task"
     }
   ],
   "connections": {
@@ -633,29 +680,7 @@
       "main": [
         [
           {
-            "node": "Get Ideas",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Get Ideas": {
-      "main": [
-        [
-          {
-            "node": "Validate Issue",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Validate Issue": {
-      "main": [
-        [
-          {
-            "node": "Get Existing Comments",
+            "node": "Get Candidate Issues",
             "type": "main",
             "index": 0
           }
@@ -783,18 +808,7 @@
       "main": [
         [
           {
-            "node": "Check Existing Specification",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Check Existing Specification": {
-      "main": [
-        [
-          {
-            "node": "Set Refining",
+            "node": "Select Refinement Task",
             "type": "main",
             "index": 0
           }
@@ -861,6 +875,61 @@
         [
           {
             "node": "Authenticate Github",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Candidate Issues": {
+      "main": [
+        [
+          {
+            "node": "Validate Candidate Issues",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Candidate Issues": {
+      "main": [
+        [
+          {
+            "node": "Get Existing Comments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Issue Before Refining": {
+      "main": [
+        [
+          {
+            "node": "Validate Refinement Transition",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Refinement Transition": {
+      "main": [
+        [
+          {
+            "node": "Set Refining",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select Refinement Task": {
+      "main": [
+        [
+          {
+            "node": "Get Issue Before Refining",
             "type": "main",
             "index": 0
           }

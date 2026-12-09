@@ -45,9 +45,17 @@ Den korte levetid begrænser brugen af et lækket installationstoken. Den privat
 | D23 | Poll hvert femte minut og begræns hele workflowet til tre minutter. Det giver tid til at afslutte et normalt forsøg før næste polling. Interval og timeout udgør ingen lås. Undgå manuel kørsel, mens tidsplanen er aktiv. |
 | D24 | Reducér scope efter gennemgangen af eksamenskravene. Gennemfør Basic A/B og fem kodeopgaver med PR’er først. Prioritér dernæst uafhængig validering og Docker-isolation. Udskyd ekstra refinement-fejlhåndtering, så den ikke fortrænger feedback-loop, runner og aflevering. Se [prioriteringen](plan.md#prioritering). |
 
+## M1.5 – beslutninger om feedback og revisioner
+
+| ID | Beslutning og begrundelse |
+|---|---|
+| D25 | Brug issuehistorikken i GitHub som vedvarende lager. n8n sammensætter konteksten på ny ved hvert kald med issue, skabelon, prompt, udvalgt projektkontekst, seneste specifikation og ny feedback. Basic LLM Chain er tilstandsløs. Der bruges hverken en selvstændig AI Agent eller en separat hukommelsesdatabase. |
+| D26 | Identificér en specifikation ved bottens numeriske GitHub-ID og en markør på kommentarens første linje. Vælg højeste revisionsnummer. Accepter kun ikke-tom feedback fra ejerens numeriske ID, når afsenderen har typen `User`, og kommentaren ikke er publiceret gennem en GitHub App. Kontrollen gælder input til en revision. Godkendelse af kodearbejde er en anden handling. |
+| D27 | Gem revisionsnummer og senest behandlede feedback-ID i den nye specifikationskommentar. JavaScript beregner begge værdier. Det giver et læsbart revisionsspor og forebygger gentagelse ved sekventielle kørsler. Samtidige kørsler er ikke atomisk låst, og kommentar og label opdateres i separate API-kald. |
+
 ## Åbne spørgsmål
 
-- **Basic A:** Bot-identiteten er verificeret. Reglen, der autoriserer Elias’ menneskelige godkendelser, er endnu ikke implementeret eller testet.
+- **Basic A:** Bot-identiteten er verificeret. Ejerens feedback til revisioner autoriseres efter D26. Menneskelig godkendelse af overgangen til kodearbejde udestår.
 - **Basic B:** Fastlæg sikkerhedskonfigurationen for den automatiserede agent, herunder separat arbejdsmappe og begrænset konfiguration uden personlige credentials. Afklar runnerens API-kontrakt og nødvendige rettigheder. Undersøg også binding af n8n-porten til localhost.
 - **Øvrige åbne valg:** Codex-autentificering i en container, testkommandoer, endelig bedømmelsesrubrik, præcist afleveringstidspunkt og faktisk tidsbudget. Port 3001 og backlog er fortsat forslag. Grundstrukturen er oprettet og kan udbygges efter behov.
 

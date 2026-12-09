@@ -1,5 +1,5 @@
 # Software Factory – projektplan
-Status pr. 9. december 2026: M1.1–M1.4 er gennemført. M1.5 – Feedback-loop er næste opgave. Basic A afventer derefter start af kodeopgaver, PR-sporing og en samlet funktionstest.
+Status pr. 9. december 2026: M1.1–M1.5 er gennemført. Fem issues er raffineret. Basic A afventer M1.6 – Start Task Workflow, M1.7 – PR Tracking Workflow og M1.8 – samlet Basic A-test. Derefter følger M2 – Basic B og automatiseret runner.
 Aflevering: 18. december 2026 (oplyst af Elias); internt mål 17. december. Arbejdsgrundlag 5–6 timer/dag inkl. weekend, foreløbigt.
 
 ## Formål og scope
@@ -39,6 +39,10 @@ flowchart TD
 Basic A: mennesket er runner. Basic B: Express REST API, Node.js ES modules, child_process.spawn uden shell, Git CLI, én aktiv opgave, timeout 30 min, asynkron behandling og polling. n8n i Docker; runner og Codex på MacBook; GitHub cloud. n8n når runneren via host.docker.internal:3001 (port forslag); verificér forbindelsen og beskyt API med autentificering. Ingen offentlig runner. Senere containerisering. GitHub Actions er CI, ikke vores egen runner.
 
 I Basic A får n8n adgang til GitHub via et fælles authentication-subworkflow og appens installation på projektets repository (D17). Appen kan skrive til Issues og læse Contents, Metadata og Pull requests. I Basic B kræver runnerens Git-skrivning og oprettelse af pull requests separate rettigheder. Coding agenten må ikke kunne kalde authentication-workflowet eller n8ns API eller læse credentials.
+
+I M1.5 henter n8n åbne issues og filtrerer på ejer, gyldigt issue-nummer, type (ingen PR), én gyldig tilstandslabel samt udfyldt titel og beskrivelse. For kandidater i `Ideas` eller `Ready for approval` læses kommentarhistorikken. Workflowet stopper ved ufuldstændig historik. Blandt de egnede opgaver vælges højst én pr. kørsel, med laveste issue-nummer først. Før overgangen til `Refining` genlæses issuet, og den forventede udgangstilstand kontrolleres.
+
+For en revision henter workflowet den seneste botspecifikation og ny autoriseret feedback til prompten. JavaScript beregner næste revision og ID’et på den senest behandlede feedbackkommentar. Hver revision publiceres som en ny kommentar. Efter fornyet tilstandskontrol sættes `Ready for approval`. Den menneskelige beslutning om at starte kodearbejdet er et særskilt trin.
 
 ## State machine
 Ideas → Refining → Ready for approval → Approved → Building → Your QA → Done. Kommentar ved Ready for approval kan føre tilbage til Refining. Building kan give Waiting for you (spørgsmål, svar og genoptagelse) eller Stuck (fejl/timeout, retry eller lukning). Your QA kan sendes tilbage til Approved med menneskelig feedback. Kun mennesket godkender; n8n må kun genkøe efter en verificeret autoriseret menneskelig handling, aldrig en AI-kommentar. Se officiel beskrivelse for overgangene. Brug én state-label ad gangen; Flagged er separat advarselslabel. Kun Elias' opgaver må startes. Undgå dobbelteksekvering og dobbeltkommentarer med stabile run IDs, atomisk reservation og registrering af behandlede kommentarer/resultater.
