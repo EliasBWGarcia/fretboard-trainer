@@ -9,10 +9,10 @@ D01–D11 fastlægger projektets scope pr. 7. december 2026. Implementeringsstat
 | D04 | Node.js/Express runner | Kendt JavaScript, HTTP og child process; Python er ikke nødvendigt. |
 | D05 | n8n + GitHub Issues | Orchestration adskilt fra execution, labels som state. |
 | D06 | Lokal MacBook, n8n Docker, runner/Codex host | Lav opsætningsbyrde; sikkerhedsbegrænsning, senere isolation. |
-| D07 | OpenAI API, Basic LLM Chain + Structured Output Parser | Kontrolleret baseline, senere agent-eksperiment. Model endnu ikke valgt. |
+| D07 | OpenAI API, Basic LLM Chain + Structured Output Parser | Kontrolleret baseline, senere agent-eksperiment. Modelvalget til M1.4 fremgår af D18. |
 | D08 | CI, independent validation, manuel QA | Uafhængige kontroller; beståede tests er ikke bevis for korrekthed. |
 | D09 | Separat rådgivende AI Reviewer | Read-only tools; mennesket afgør feedback. |
-| D10 | Seks Advanced-udvidelser | Validation, CI, metrics, reviewer, chain vs agent, Docker. RAG og MCP som selvstændige udvidelser ligger uden for scope. |
+| D10 | Seks Advanced-udvidelser | Validation, CI, metrics, reviewer, chain vs agent, Docker. Den oprindelige prioritering er revideret i D24. RAG og MCP som selvstændige udvidelser ligger uden for scope. |
 | D11 | 18/12 deadline, weekend muligt | Praktisk trinvis opsætning; rapport sideløbende, ikke alle kodelinjer gennemgås. |
 
 ## Beslutninger fra M0
@@ -33,10 +33,22 @@ Appen er kun installeret på projektets repository. Issues har læse- og skrivea
 
 Den korte levetid begrænser brugen af et lækket installationstoken. Den private nøgle og adgangen til at kalde subworkflowet kræver fortsat beskyttelse, fordi begge kan give adgang til nye tokens. Den automatiserede coding agent må ikke få adgang til authentication-workflowet, n8ns API eller dets credentials. I Basic B skal runneren have separate rettigheder til at oprette branches og commits, pushe og oprette pull requests.
 
+## M1.4 – beslutninger den 9. december 2026
+
+| ID | Beslutning og begrundelse |
+|---|---|
+| D18 | Brug Basic LLM Chain med OpenAI Chat Model (`gpt-4.1-mini`) og Structured Output Parser. Temperatur 0,2 begrænser variation, men modellen kan give forskellige svar. Loftet på 3.000 outputtokens begrænser omfang og forbrug. Timeout på 60.000 ms og nul automatiske genforsøg afgrænser ventetid og gentagne kald. Responses API er slået fra for at fastholde den afprøvede kaldemåde. Parseren kræver faste felter og typer, så svaret kan behandles som JSON. Den faglige kvalitet kræver stadig review. |
+| D19 | Giv modellen rollen som kravspecialist og angiv eksplicitte afgrænsninger for opgaven. Hent den versionsstyrede prompt, specifikationsskabelonen og det relevante caseafsnit fra planen. Backloggen giver kontekst uden at gøre senere opgaver til krav i det aktuelle issue. |
+| D20 | Formatér det strukturerede svar til Markdown i JavaScript. Samme JSON giver samme kommentarformat. Efter publicering genlæses issuet: nummer og ejer skal stemme, issuet skal være åbent, må ikke være en PR og skal have `Refining` som eneste tilstandslabel før `Ready for approval`. |
+| D21 | Brug GitHub-kommentarer som dubletkontrol før modelkaldet. Kontrollér bottens numeriske ID og markøren med issue- og revisionsnummer på første linje. Stop også ved ufuldstændig kommentarhistorik. Kontrollen sparer modelkald ved gentagelser, men opslag og publicering sker i to trin uden atomisk reservation. Første version skriver fast revision 1. |
+| D22 | Led fejl fra LLM-kæden til en særskilt gren. Genlæs og kontrollér issuet, flyt det fra `Refining` til `Stuck`, og afslut med Stop and Error. Mennesket kan rette årsagen og sætte issuet tilbage til `Ideas`. Fejl uden for kæden og delvis publicering kan kræve manuel oprydning. |
+| D23 | Poll hvert femte minut og begræns hele workflowet til tre minutter. Det giver tid til at afslutte et normalt forsøg før næste polling. Interval og timeout udgør ingen lås. Undgå manuel kørsel, mens tidsplanen er aktiv. |
+| D24 | Reducér scope efter gennemgangen af eksamenskravene. Gennemfør Basic A/B og fem kodeopgaver med PR’er først. Prioritér dernæst uafhængig validering og Docker-isolation. Udskyd ekstra refinement-fejlhåndtering, så den ikke fortrænger feedback-loop, runner og aflevering. Se [prioriteringen](plan.md#prioritering). |
+
 ## Åbne spørgsmål
 
 - **Basic A:** Bot-identiteten er verificeret. Reglen, der autoriserer Elias’ menneskelige godkendelser, er endnu ikke implementeret eller testet.
 - **Basic B:** Fastlæg sikkerhedskonfigurationen for den automatiserede agent, herunder separat arbejdsmappe og begrænset konfiguration uden personlige credentials. Afklar runnerens API-kontrakt og nødvendige rettigheder. Undersøg også binding af n8n-porten til localhost.
-- **Øvrige åbne valg:** Refinement-model, Codex-autentificering i en container, testkommandoer, endelig bedømmelsesrubrik, præcist afleveringstidspunkt og faktisk tidsbudget. Port 3001 og backlog er fortsat forslag. Grundstrukturen er oprettet og kan udbygges efter behov.
+- **Øvrige åbne valg:** Codex-autentificering i en container, testkommandoer, endelig bedømmelsesrubrik, præcist afleveringstidspunkt og faktisk tidsbudget. Port 3001 og backlog er fortsat forslag. Grundstrukturen er oprettet og kan udbygges efter behov.
 
 Registrér fremtidige beslutninger med dato, alternativer, begrundelse, konsekvenser og evidens.

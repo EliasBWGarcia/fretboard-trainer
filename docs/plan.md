@@ -1,5 +1,5 @@
 # Software Factory – projektplan
-Status pr. 8. december 2026: M0 er teknisk verificeret. M1.1–M1.3 er gennemført. M1.4 – Refinement Workflow er næste opgave.
+Status pr. 9. december 2026: M1.1–M1.4 er gennemført. M1.5 – Feedback-loop er næste opgave. Basic A afventer derefter start af kodeopgaver, PR-sporing og en samlet funktionstest.
 Aflevering: 18. december 2026 (oplyst af Elias); internt mål 17. december. Arbejdsgrundlag 5–6 timer/dag inkl. weekend, foreløbigt.
 
 ## Formål og scope
@@ -54,7 +54,15 @@ Ideas → Refining → Ready for approval → Approved → Building → Your QA 
 - M7: mindst fem faktiske opgaver, issues/PR links, metrics og observationer; afsluttende rapport, diagram, setup guide, JSON workflows og offentlig repo. Se krav.
 
 ## Prioritering
-P0 Basic A/B, fem reelle tasks, aflevering. P1 independent validation, CI, metrics. P2 reviewer, sammenlignende eksperiment, Docker-isolation. RAG og selvstændig MCP uden for scope. Hvis tiden bliver knap: stop nye extensions, stabilisér og dokumentér det faktiske resultat. Metrics indsamles fra første opgave.
+Ved gennemgangen den 9. december af den officielle projektbeskrivelse (PDF, version 2 af 25. november 2026) blev omfanget justeret. Milepælsnumrene ovenfor bevares. Prioriteten afgør, hvad der gennemføres først.
+
+| Prioritet | Leverance |
+|---|---|
+| P0 | Basic A med planlagt polling, AI-refinement, menneskelig feedback og godkendelse, manuel kørsel af coding agenten, PR-sporing og menneskelig QA. Basic B med automatiseret HTTP-runner, én kodeopgave ad gangen, kun ejerens opgaver, spørgsmål og svar via issues, automatisk PR og `Stuck` ved agentfejl eller 30 minutters timeout. Mindst fem afsluttede opgaver med issues og PR’er samt eksamensleverancerne. |
+| P1 | De to grundelementer i Advanced: uafhængig validering og Docker-isolation med begrænset netværk og uden GitHub-credentials hos coding agenten. |
+| P2 | AI Reviewer er en valgfri udvidelse. GitHub Actions CI og sammenligningen af LLM Chain med AI Agent er projektets egne tillæg. |
+
+Metrics er en valgfri udvidelse. Vi indsamler evalueringsdata løbende fra de faktiske opgaver. Yderligere fejlgrene i refinement, fremprovokerede fejl ved konteksthentning, avanceret låsning og automatisk genopretning efter delvis publicering udskydes. RAG og selvstændig MCP ligger fortsat uden for scope. Se [eksamenskravene](exam_requirements.md).
 
 ## Tidsplan (mål, ikke garanti)
 | Dato | Mål |

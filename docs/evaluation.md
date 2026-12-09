@@ -56,8 +56,44 @@ Resultaterne nedenfor stammer fra projektets manuelle funktionstests. Ved ekspor
 - En manglende forbindelse fra subworkflow-triggeren til JWT-noden gav tomt output og derefter HTTP 401. Inspektion af workflowets JSON viste fejlen. Forbindelsen blev genskabt. Ved eksporten fandtes rettelsen i den gemte kladde, mens MCP stadig viste en publiceret version uden forbindelsen. Efter publiceringen af rettelsen viste MCP samme versions-ID for den gemte og den publicerede definition (`254878e8-75a5-48d6-a856-7b1de2ed3b3f`). Begge indeholdt forbindelsen `When Executed by Another Workflow → JWT`. Eksportens navn, noder inklusive expressions, forbindelser, indstillinger og aktive status matchede begge definitioner. Det lukker versionsforskellen. Den manuelle funktionstest og denne læsekontrol dokumenterer ikke en automatiseret produktionskørsel.
 - Begge workflows har deaktiveret lagring af manuelle kørsler, fremdrift og data fra afsluttede kørsler. Det begrænser risikoen for at gemme JWT og installationstokens, men gjorde det vanskeligere at følge et fejlslagent kald bagefter. En eksplicit liste over tilladte kaldende workflows kunne ikke vælges i brugerfladen. Årsagen er uafklaret. Den gemte indstilling er `workflowsFromSameOwner`, som afgrænser efter ejer.
 - Flere input-items gav gentagne API-kald under labeltesten. I den gemte test er **Execute Once** slået til på `Remove Test Label` og `Get Specification Template`. Forkerte HTTP-metoder gav også fejl under integrationen. Den eksporterede test tilføjer labelen med POST og fjerner den med DELETE.
-- Bot-identiteten er verificeret. Autorisation af menneskelige godkendelser er endnu ikke implementeret eller testet. Læsning af skabelonen verificerer repository-adgang. En samlet funktionstest af skabelon og refinement-prompt udestår til M1.4.
+- Bot-identiteten er verificeret. Autorisation af menneskelige godkendelser er endnu ikke implementeret eller testet. Læsning af skabelonen verificerer repository-adgang. Skabelon og prompt blev efterfølgende afprøvet sammen i M1.4.
 - De to JSON-eksporter indeholder workflowdefinitioner og dynamiske tokenreferencer. JWT-credentialen er alene repræsenteret ved navn og ID. Begge M1-eksporter blev kontrolleret uden fund af private nøgler, signerede JWT’er, adgangstokens eller client secrets. Pinned data og kørselsdata er udeladt. Ved flytning til en anden instans skal JWT-credential og testens reference til subworkflowet knyttes til de tilsvarende lokale objekter. Genimport er ikke afprøvet.
+
+## M1.4 – Refinement Workflow, 9. december 2026
+
+[Workfloweksporten](../factory/n8n/workflows/m1-basic-a/refinement.json) indeholder 24 noder og 23 forbindelser. Ved den tidligere MCP-kontrol matchede eksporten både den gemte og den publicerede definition for workflow `sT0nLaBcfvJ5qKSR`, version `c8d2ae7c-3656-4916-ae78-ef74da7a4e04`. Eksporten indeholder ingen fundne indlejrede hemmeligheder eller pinned execution data.
+
+Manual Trigger og Schedule Trigger starter samme forløb. Ved femminutters polling vælges højst ét issue blandt de hentede kandidater: det laveste nummer, der tilhører ejeren, er åbent, har `Ideas` som eneste tilstandslabel, er et issue frem for en PR og har både titel og beskrivelse. Efter dubletkontrol sættes `Refining`. Workflowet henter skabelon, prompt og udvalgt projektkontekst, genererer struktureret JSON og formaterer det til Markdown. GitHub App-botten publicerer kommentaren. Issue og tilstand kontrolleres igen før `Ready for approval`.
+
+Workflowets timeout er 180 sekunder. Lagring af vellykkede, fejlede og manuelle kørsler er slået fra. Lagring af fremdrift arver instansindstillingen, der lokalt blev verificeret som `false`. Det begrænser den tilgængelige kørselshistorik ved fejlsøgning. Genimport er ikke funktionstestet.
+
+### Første generering for #5 – Visual guitar fretboard
+
+Målingerne og den foreløbige manuelle vurdering nedenfor gælder **udelukkende første generering**. Specifikationen blev senere genereret igen og publiceret. Den publicerede kommentar er evidens for publiceringen og er ikke grundlaget for scoren.
+
+Modellen rapporterede `gpt-4.1-mini-2025-04-14`. Det estimerede forbrug var 1.394 inputtokens og 1.061 outputtokens, i alt 2.455. OpenAI Chat Model-noden tog 17,875 sekunder. Se [tokenforbrug](screenshots/09._llm-chain-token-usage-issue-5.png), [kørselstid](screenshots/10._llm-chain-time-success.png) og den første specifikation i [del 1](screenshots/11._first-generated-specification-1st-part.png) og [del 2](screenshots/12._first-generated-specificaion-2nd-part.png).
+
+| Kriterium | Score | Observation ved første generering |
+|---|---:|---|
+| Korrekthed | 2/2 | Brugte standardstemning, seks strenge og bånd 0–12. |
+| Testbarhed | 1/2 | Krævede ikke eksplicit præcis 78 identificerbare streng-/båndpositioner. “Visually clear” og “standard desktop viewport” gav ingen entydig testgrænse. |
+| Afgrænsning | 2/2 | Funktionalitet fra senere opgaver blev holdt ude. |
+| Brug af kontekst | 1/2 | Antog fejlagtigt, at Vite-projektet var initialiseret. Spurgte til SVG eller CSS Grid, selv om valget var overladt til implementøren. |
+| Håndtering af uklarheder | 2/2 | Første vurdering gav fuldt point. Strengenes lodrette rækkefølge stod dog stadig uafklaret. |
+| **Samlet** | **8/10** | Foreløbig manuel vurdering af én generering. |
+
+Skemavalidering sikrer, at de krævede felter har den forventede struktur. Et gyldigt felt kan stadig rumme en forkert antagelse eller et acceptkriterium, der ikke kan testes entydigt.
+
+### Funktionstest af publicering, dubletter og fejl
+
+| Issue | Forløb og resultat |
+|---|---|
+| [#5 · Visual guitar fretboard](https://github.com/EliasBWGarcia/fretboard-trainer/issues/5#issuecomment-7552598505) | Normalforløbet bestod: botten publicerede specifikationen og flyttede issuet til `Ready for approval`. Gentagne udviklingskørsler krævede manuel oprydning i dubletkommentarer. Den negative test med den færdige kontrol fandt eksisterende kommentar `7552598505` og stoppede før et nyt LLM-kald. Issuet blev manuelt sat tilbage til `Ready for approval`. Se [workflow med dubletkontrol](screenshots/13._refinement-workflow-with-idempotency.png) og [fejlbesked](screenshots/14._duplicate-specification-prevention-error-message.png). |
+| [#6 · Musical note calculation](https://github.com/EliasBWGarcia/fretboard-trainer/issues/6#issuecomment-7555073767) | Den positive test af dubletkontrollen bestod. Uden en eksisterende specifikation fortsatte workflowet og publicerede kommentar `7555073767`. |
+| [#7 · Note Selection](https://github.com/EliasBWGarcia/fretboard-trainer/issues/7#issuecomment-7556356864) | Første forsøg på at fremprovokere en fejl ændrede ved en fejl Use Responses API frem for model-ID og gav ikke den tilsigtede fejl. Med `factory-invalid-model-test` fulgte kæden fejlgrenen. Issuet fik `Stuck` med nul specifikationskommentarer, og Stop and Error markerede kørslen som fejlet. Efter manuel gendannelse af model og `Ideas` lykkedes en ny kørsel med kommentar `7556356864`. Se [fejltesten](screenshots/15._refinement-fault-injection-test.png) og [Stuck på issuet](screenshots/16._issue-stuck-label-after-llm-failure.png). |
+| [#8 · Interactive fretboard](https://github.com/EliasBWGarcia/fretboard-trainer/issues/8#issuecomment-7557693610) | Elias observerede automatisk refinement fra Schedule Trigger. Resultatet på GitHub blev verificeret uafhængigt, herunder kommentar `7557693610`. Efterfølgende polling uden egnede issues blev ikke særskilt funktionstestet. |
+
+Ved seneste GitHub-kontrol var #5–#8 åbne, hver med præcis én specifikationskommentar og labelen `Ready for approval`. Det giver fire forfinede opgaver og nul afsluttede kode-PR’er. Testene dækker ikke alle negative scenarier for ejerskab og tilstand. Dubletkontrollen er ikke atomisk: to overlappende kørsler kan begge læse kommentarerne før første publicering. Feedback-loop, autorisation af menneskelig feedback og dynamiske revisioner udestår til M1.5.
 
 ## Evaluering af reelle eksamensopgaver
 
