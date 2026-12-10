@@ -1,0 +1,47 @@
+.fretboard {
+  color: #382f29;
+  font-variant-numeric: tabular-nums;
+}
+
+.fretboard-row {
+  display: grid;
+  grid-template-columns: 4.5rem repeat(13, minmax(0, 1fr));
+  align-items: stretch;
+}
+
+.fretboard-heading {
+  text-align: center;
+  font-size: 0.875rem;
+  padding-bottom: 0.75rem;
+}
+
+.fretboard-heading > :first-child,
+.tuning {
+  text-align: left;
+}
+
+.tuning {
+  align-self: center;
+  font-weight: 600;
+}
+
+.position {
+  position: relative;
+  height: 3rem;
+  background: #593e31;
+  border-inline-end: 3px solid #aa9683;
+}
+
+.position[data-fret='0'] {
+  background: #483329;
+  border-color: #e4d7bf;
+}
+
+.position::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  height: 1px;
+  background: #ecddc8;
+}
