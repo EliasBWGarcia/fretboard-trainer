@@ -2,45 +2,36 @@
   "name": "Factory - Start Task",
   "nodes": [
     {
+      "parameters": {},
       "id": "manual-trigger",
       "name": "Manual Trigger",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
       "position": [
         0,
-        0
-      ],
-      "parameters": {}
+        -112
+      ]
     },
     {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes"
+            }
+          ]
+        }
+      },
       "id": "schedule-trigger",
       "name": "Schedule Trigger",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.4,
       "position": [
         0,
-        200
-      ],
-      "parameters": {
-        "rule": {
-          "interval": [
-            {
-              "field": "minutes",
-              "minutesInterval": 5
-            }
-          ]
-        }
-      }
+        96
+      ]
     },
     {
-      "id": "authenticate-github",
-      "name": "Authenticate Github",
-      "type": "n8n-nodes-base.executeWorkflow",
-      "typeVersion": 1.4,
-      "position": [
-        240,
-        0
-      ],
       "parameters": {
         "workflowId": {
           "__rl": true,
@@ -60,17 +51,17 @@
         "options": {
           "waitForSubWorkflow": true
         }
-      }
+      },
+      "id": "authenticate-github",
+      "name": "Authenticate Github",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        240,
+        0
+      ]
     },
     {
-      "id": "get-open-issues",
-      "name": "Get Open Issues",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.5,
-      "position": [
-        480,
-        0
-      ],
       "parameters": {
         "url": "https://api.github.com/repos/EliasBWGarcia/fretboard-trainer/issues",
         "sendQuery": true,
@@ -111,34 +102,31 @@
             }
           }
         }
-      }
+      },
+      "id": "get-open-issues",
+      "name": "Get Open Issues",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        480,
+        0
+      ]
     },
     {
+      "parameters": {
+        "jsCode": "function page(response) {\n  if (response.statusCode !== 200 || !Array.isArray(response.body) || !response.headers) {\n    throw new Error('Expected a complete GitHub list response');\n  }\n  if (/rel\\s*=\\s*\"?next\\b/i.test(response.headers.link ?? response.headers.Link ?? '')) {\n    throw new Error('Incomplete GitHub list: additional pages exist');\n  }\n  return response.body;\n}\nconst states = ['Ideas','Refining','Ready for approval','Approved','Building','Waiting for you','Stuck','Your QA','Done'];\nfunction labelsOf(issue) {\n  if (!Array.isArray(issue.labels) || issue.labels.some(l => typeof l?.name !== 'string')) {\n    throw new Error('Invalid issue labels');\n  }\n  return issue.labels.map(l => l.name);\n}\nfunction approved(issue) {\n  const state = labelsOf(issue).filter(label => states.includes(label));\n  return issue.state === 'open' && !issue.pull_request && issue.user?.id === 179688334 &&\n    Number.isSafeInteger(issue.number) && issue.number > 0 && state.length === 1 && state[0] === 'Approved' &&\n    typeof issue.title === 'string' && issue.title.trim() && typeof issue.body === 'string' && issue.body.trim();\n}\nconst issues = page($input.first().json).filter(issue => !issue.pull_request);\nif (issues.some(issue => issue.state === 'open' && labelsOf(issue).includes('Building'))) return [];\nreturn issues.filter(approved).sort((a,b) => a.number-b.number)\n  .map(issue => ({json: issue, pairedItem: {item: 0}}));"
+      },
       "id": "validate-approved-candidates",
       "name": "Validate Approved Candidates",
-      "notes": "Why Code: Check all open issues for Building before filtering eligible owner tasks.",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
         720,
         0
       ],
-      "parameters": {
-        "mode": "runOnceForAllItems",
-        "language": "javaScript",
-        "jsCode": "function page(response) {\n  if (response.statusCode !== 200 || !Array.isArray(response.body) || !response.headers) {\n    throw new Error('Expected a complete GitHub list response');\n  }\n  if (/rel\\s*=\\s*\"?next\\b/i.test(response.headers.link ?? response.headers.Link ?? '')) {\n    throw new Error('Incomplete GitHub list: additional pages exist');\n  }\n  return response.body;\n}\nconst states = ['Ideas','Refining','Ready for approval','Approved','Building','Waiting for you','Stuck','Your QA','Done'];\nfunction labelsOf(issue) {\n  if (!Array.isArray(issue.labels) || issue.labels.some(l => typeof l?.name !== 'string')) {\n    throw new Error('Invalid issue labels');\n  }\n  return issue.labels.map(l => l.name);\n}\nfunction approved(issue) {\n  const state = labelsOf(issue).filter(label => states.includes(label));\n  return issue.state === 'open' && !issue.pull_request && issue.user?.id === 179688334 &&\n    Number.isSafeInteger(issue.number) && issue.number > 0 && state.length === 1 && state[0] === 'Approved' &&\n    typeof issue.title === 'string' && issue.title.trim() && typeof issue.body === 'string' && issue.body.trim();\n}\nconst issues = page($input.first().json).filter(issue => !issue.pull_request);\nif (issues.some(issue => issue.state === 'open' && labelsOf(issue).includes('Building'))) return [];\nreturn issues.filter(approved).sort((a,b) => a.number-b.number)\n  .map(issue => ({json: issue, pairedItem: {item: 0}}));"
-      }
+      "notes": "Why Code: Check all open issues for Building before filtering eligible owner tasks."
     },
     {
-      "id": "get-issue-events",
-      "name": "Get Issue Events",
-      "notes": "Why HTTP: Inspect GitHub REST response status and pagination.",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.5,
-      "position": [
-        960,
-        0
-      ],
       "parameters": {
         "url": "=https://api.github.com/repos/EliasBWGarcia/fretboard-trainer/issues/{{ $json.number }}/events",
         "sendQuery": true,
@@ -175,18 +163,18 @@
             }
           }
         }
-      }
-    },
-    {
-      "id": "get-existing-comments",
-      "name": "Get Existing Comments",
-      "notes": "Why HTTP: Inspect GitHub REST response status and pagination.",
+      },
+      "id": "get-issue-events",
+      "name": "Get Issue Events",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        1200,
+        960,
         0
       ],
+      "notes": "Why HTTP: Inspect GitHub REST response status and pagination."
+    },
+    {
       "parameters": {
         "url": "=https://api.github.com/repos/EliasBWGarcia/fretboard-trainer/issues/{{ $('Validate Approved Candidates').item.json.number }}/comments",
         "sendQuery": true,
@@ -223,34 +211,32 @@
             }
           }
         }
-      }
+      },
+      "id": "get-existing-comments",
+      "name": "Get Existing Comments",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1200,
+        0
+      ],
+      "notes": "Why HTTP: Inspect GitHub REST response status and pagination."
     },
     {
+      "parameters": {
+        "jsCode": "function page(response) {\n  if (response.statusCode !== 200 || !Array.isArray(response.body) || !response.headers) {\n    throw new Error('Expected a complete GitHub list response');\n  }\n  if (/rel\\s*=\\s*\"?next\\b/i.test(response.headers.link ?? response.headers.Link ?? '')) {\n    throw new Error('Incomplete GitHub list: additional pages exist');\n  }\n  return response.body;\n}\nfunction select(issue, events, comments) {\n  const changes = events.filter(e => ['labeled','unlabeled'].includes(e.event));\n  if (changes.some(e => !e.label?.name)) return null;\n  const history = changes.filter(e => e.label.name === 'Approved');\n  if (!history.length || history.some(e => !Number.isFinite(Date.parse(e.created_at)))) return null;\n  history.sort((a,b) => Date.parse(b.created_at) - Date.parse(a.created_at));\n  const [approval, previous] = history;\n  const time = Date.parse(approval.created_at);\n  if (time === Date.parse(previous?.created_at) || approval.event !== 'labeled' ||\n      approval.actor?.id !== 179688334 || approval.actor.type !== 'User' ||\n      approval.performed_via_github_app !== null) return null;\n\n  const prefix = '<!-- factory:specification';\n  const marker = new RegExp('^<!-- factory:specification issue=' + issue.number +\n    ' revision=([1-9][0-9]*)(?: feedback_through=([1-9][0-9]*))? -->$');\n  let latest = null;\n  const revisions = new Set();\n  for (const comment of comments) {\n    if (comment.user?.id !== 366469259 || typeof comment.body !== 'string') continue;\n    const [line, ...content] = comment.body.split(/\\r?\\n/);\n    if (!line.startsWith(prefix)) continue;\n    const match = marker.exec(line);\n    if (!match || !content.join('\\n').trim() || !Number.isSafeInteger(comment.id) || comment.id < 1) return null;\n    const revision = Number(match[1]);\n    if (!Number.isSafeInteger(revision) || revisions.has(revision)) return null;\n    revisions.add(revision);\n    if (!latest || revision > latest.revision) latest = {revision, comment};\n  }\n  if (!latest) return null;\n  const c = latest.comment;\n  const created = Date.parse(c.created_at), edited = Date.parse(c.updated_at);\n  if (!(edited >= created && time > edited)) return null;\n  return {issueNumber: issue.number, observedUpdate: issue.updated_at, specification: c.body,\n    specificationRevision: latest.revision, specificationCommentId: c.id};\n}\n\nconst tasks = [];\nfor (const [i, item] of $input.all().entries()) {\n  const issue = $('Validate Approved Candidates').itemMatching(i).json;\n  const events = page($('Get Issue Events').itemMatching(i).json);\n  const task = select(issue, events, page(item.json));\n  if (task) tasks.push({json: task, pairedItem: {item: i}});\n}\nreturn tasks.sort((a,b) => a.json.issueNumber-b.json.issueNumber).slice(0,1);"
+      },
       "id": "select-approved-task",
       "name": "Select Approved Task",
-      "notes": "Why Code: Correlate each candidate with its own complete histories and require an unambiguous owner approval after the latest specification edit.",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
         1440,
         0
       ],
-      "parameters": {
-        "mode": "runOnceForAllItems",
-        "language": "javaScript",
-        "jsCode": "function page(response) {\n  if (response.statusCode !== 200 || !Array.isArray(response.body) || !response.headers) {\n    throw new Error('Expected a complete GitHub list response');\n  }\n  if (/rel\\s*=\\s*\"?next\\b/i.test(response.headers.link ?? response.headers.Link ?? '')) {\n    throw new Error('Incomplete GitHub list: additional pages exist');\n  }\n  return response.body;\n}\nfunction select(issue, events, comments) {\n  const changes = events.filter(e => ['labeled','unlabeled'].includes(e.event));\n  if (changes.some(e => !e.label?.name)) return null;\n  const history = changes.filter(e => e.label.name === 'Approved');\n  if (!history.length || history.some(e => !Number.isFinite(Date.parse(e.created_at)))) return null;\n  history.sort((a,b) => Date.parse(b.created_at) - Date.parse(a.created_at));\n  const [approval, previous] = history;\n  const time = Date.parse(approval.created_at);\n  if (time === Date.parse(previous?.created_at) || approval.event !== 'labeled' ||\n      approval.actor?.id !== 179688334 || approval.actor.type !== 'User' ||\n      approval.performed_via_github_app !== null) return null;\n\n  const prefix = '<!-- factory:specification';\n  const marker = new RegExp('^<!-- factory:specification issue=' + issue.number +\n    ' revision=([1-9][0-9]*)(?: feedback_through=([1-9][0-9]*))? -->$');\n  let latest = null;\n  const revisions = new Set();\n  for (const comment of comments) {\n    if (comment.user?.id !== 366469259 || typeof comment.body !== 'string') continue;\n    const [line, ...content] = comment.body.split(/\\r?\\n/);\n    if (!line.startsWith(prefix)) continue;\n    const match = marker.exec(line);\n    if (!match || !content.join('\\n').trim() || !Number.isSafeInteger(comment.id) || comment.id < 1) return null;\n    const revision = Number(match[1]);\n    if (!Number.isSafeInteger(revision) || revisions.has(revision)) return null;\n    revisions.add(revision);\n    if (!latest || revision > latest.revision) latest = {revision, comment};\n  }\n  if (!latest) return null;\n  const c = latest.comment;\n  const created = Date.parse(c.created_at), edited = Date.parse(c.updated_at);\n  if (!(edited >= created && time > edited)) return null;\n  return {issueNumber: issue.number, observedUpdate: issue.updated_at, specification: c.body,\n    specificationRevision: latest.revision, specificationCommentId: c.id};\n}\n\nconst tasks = [];\nfor (const [i, item] of $input.all().entries()) {\n  const issue = $('Validate Approved Candidates').itemMatching(i).json;\n  const events = page($('Get Issue Events').itemMatching(i).json);\n  const task = select(issue, events, page(item.json));\n  if (task) tasks.push({json: task, pairedItem: {item: i}});\n}\nreturn tasks.sort((a,b) => a.json.issueNumber-b.json.issueNumber).slice(0,1);"
-      }
+      "notes": "Why Code: Correlate each candidate with its own complete histories and require an unambiguous owner approval after the latest specification edit."
     },
     {
-      "id": "get-current-issue",
-      "name": "Get Current Issue",
-      "notes": "Why HTTP: Inspect GitHub REST response status and pagination.",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.5,
-      "position": [
-        1680,
-        0
-      ],
       "parameters": {
         "url": "=https://api.github.com/repos/EliasBWGarcia/fretboard-trainer/issues/{{ $json.issueNumber }}",
         "sendHeaders": true,
@@ -278,33 +264,32 @@
             }
           }
         }
-      }
+      },
+      "id": "get-current-issue",
+      "name": "Get Current Issue",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1680,
+        0
+      ],
+      "notes": "Why HTTP: Inspect GitHub REST response status and pagination."
     },
     {
+      "parameters": {
+        "jsCode": "const states = ['Ideas','Refining','Ready for approval','Approved','Building','Waiting for you','Stuck','Your QA','Done'];\nfunction labelsOf(issue) {\n  if (!Array.isArray(issue.labels) || issue.labels.some(l => typeof l?.name !== 'string')) {\n    throw new Error('Invalid issue labels');\n  }\n  return issue.labels.map(l => l.name);\n}\nfunction approved(issue) {\n  const state = labelsOf(issue).filter(label => states.includes(label));\n  return issue.state === 'open' && !issue.pull_request && issue.user?.id === 179688334 &&\n    Number.isSafeInteger(issue.number) && issue.number > 0 && state.length === 1 && state[0] === 'Approved' &&\n    typeof issue.title === 'string' && issue.title.trim() && typeof issue.body === 'string' && issue.body.trim();\n}\nconst task = $('Select Approved Task').first().json;\nconst response = $input.first().json, issue = response.body;\nif (response.statusCode !== 200 || issue?.number !== task.issueNumber || !approved(issue) ||\n    !Number.isFinite(Date.parse(task.observedUpdate)) || issue.updated_at !== task.observedUpdate) {\n  throw new Error('Issue changed or is no longer eligible');\n}\nreturn [{json: {issueNumber: issue.number, issueTitle: issue.title, issueUrl: issue.html_url,\n  specificationRevision: task.specificationRevision, specificationCommentId: task.specificationCommentId,\n  specification: task.specification, branchName: 'issue-' + issue.number,\n  labels: labelsOf(issue).map(name => name === 'Approved' ? 'Building' : name)}}];"
+      },
       "id": "validate-building-transition",
       "name": "Validate Building Transition",
-      "notes": "Why Code: Verify the fresh issue snapshot and preserve unrelated labels.",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
         1920,
         0
       ],
-      "parameters": {
-        "mode": "runOnceForAllItems",
-        "language": "javaScript",
-        "jsCode": "const states = ['Ideas','Refining','Ready for approval','Approved','Building','Waiting for you','Stuck','Your QA','Done'];\nfunction labelsOf(issue) {\n  if (!Array.isArray(issue.labels) || issue.labels.some(l => typeof l?.name !== 'string')) {\n    throw new Error('Invalid issue labels');\n  }\n  return issue.labels.map(l => l.name);\n}\nfunction approved(issue) {\n  const state = labelsOf(issue).filter(label => states.includes(label));\n  return issue.state === 'open' && !issue.pull_request && issue.user?.id === 179688334 &&\n    Number.isSafeInteger(issue.number) && issue.number > 0 && state.length === 1 && state[0] === 'Approved' &&\n    typeof issue.title === 'string' && issue.title.trim() && typeof issue.body === 'string' && issue.body.trim();\n}\nconst task = $('Select Approved Task').first().json;\nconst response = $input.first().json, issue = response.body;\nif (response.statusCode !== 200 || issue?.number !== task.issueNumber || !approved(issue) ||\n    !Number.isFinite(Date.parse(task.observedUpdate)) || issue.updated_at !== task.observedUpdate) {\n  throw new Error('Issue changed or is no longer eligible');\n}\nreturn [{json: {issueNumber: issue.number, issueTitle: issue.title, issueUrl: issue.html_url,\n  specificationRevision: task.specificationRevision, specificationCommentId: task.specificationCommentId,\n  specification: task.specification, branchName: 'issue-' + issue.number,\n  labels: labelsOf(issue).map(name => name === 'Approved' ? 'Building' : name)}}];"
-      }
+      "notes": "Why Code: Verify the fresh issue snapshot and preserve unrelated labels."
     },
     {
-      "id": "set-building",
-      "name": "Set Building",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.5,
-      "position": [
-        2160,
-        0
-      ],
       "parameters": {
         "method": "PUT",
         "url": "=https://api.github.com/repos/EliasBWGarcia/fretboard-trainer/issues/{{ $json.issueNumber }}/labels",
@@ -336,23 +321,29 @@
             }
           }
         }
-      }
+      },
+      "id": "set-building",
+      "name": "Set Building",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2160,
+        0
+      ]
     },
     {
+      "parameters": {
+        "jsCode": "const response = $input.first().json;\nconst task = $('Validate Building Transition').first().json;\nif (response.statusCode !== 200 || !Array.isArray(response.body)) throw new Error('Label update not confirmed');\nconst actual = response.body.map(label => label.name);\nif (actual.length !== task.labels.length || !task.labels.every(name => actual.includes(name))) {\n  throw new Error('GitHub returned unexpected labels');\n}\nconst {issueNumber, issueTitle, issueUrl, specificationRevision, specificationCommentId, specification, branchName} = task;\nreturn [{json: {issueNumber, issueTitle, issueUrl, specificationRevision, specificationCommentId, specification, branchName, status: 'Building'}}];"
+      },
       "id": "prepare-coding-task",
       "name": "Prepare Coding Task",
-      "notes": "Why Code: Verify the PUT response before returning only the manual handoff fields.",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
         2400,
         0
       ],
-      "parameters": {
-        "mode": "runOnceForAllItems",
-        "language": "javaScript",
-        "jsCode": "const response = $input.first().json;\nconst task = $('Validate Building Transition').first().json;\nif (response.statusCode !== 200 || !Array.isArray(response.body)) throw new Error('Label update not confirmed');\nconst actual = response.body.map(label => label.name);\nif (actual.length !== task.labels.length || !task.labels.every(name => actual.includes(name))) {\n  throw new Error('GitHub returned unexpected labels');\n}\nconst {issueNumber, issueTitle, issueUrl, specificationRevision, specificationCommentId, specification, branchName} = task;\nreturn [{json: {issueNumber, issueTitle, issueUrl, specificationRevision, specificationCommentId, specification, branchName, status: 'Building'}}];"
-      }
+      "notes": "Why Code: Verify the PUT response before returning only the manual handoff fields."
     }
   ],
   "connections": {
@@ -484,7 +475,8 @@
     "saveDataErrorExecution": "none",
     "saveDataSuccessExecution": "none",
     "executionTimeout": 180,
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "binaryMode": "separate"
   },
-  "active": false
+  "active": true
 }

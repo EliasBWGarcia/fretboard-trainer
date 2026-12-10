@@ -1,6 +1,6 @@
-# Projektstatus – 9. december 2026
+# Projektstatus – 10. december 2026
 
-**M0: Den tekniske opsætning er verificeret.** Milepælen afventer gennemgang af dokumentationen og opdatering af den private rapport. **M1.1–M1.5 er gennemført.** Basic A er fortsat i gang. Fem reelle udviklingsopgaver (#5–#9) har fået en specifikation. Ingen kodeopgaver er afsluttet med en PR.
+**M0: Den tekniske opsætning er verificeret.** Milepælen afventer gennemgang af dokumentationen og opdatering af den private rapport. **Basic A (M1.1–M1.8) har bestået den tekniske end-to-end-test.** Fem udviklingsopgaver (#5–#9) har fået en specifikation. To af de mindst fem krævede implementeringsopgaver er merget: #6 via PR #10 og #5 via PR #11.
 
 | Område | Verificeret i M0 |
 |---|---|
@@ -10,7 +10,7 @@
 | Modeller | Basic LLM Chain med `gpt-4.1-mini` og den eksisterende OpenAI-credential bestod den manuelle test. Codex CLI returnerede det forventede svar i en ikke-interaktiv test med skrivebeskyttet sandbox. |
 | Eksport | Fem inaktive workflows med i alt 14 noder er eksporteret, JSON-kontrolleret og pushet til GitHub. Genimport er ikke funktionstestet. |
 
-## M1 Basic A – 9. december 2026
+## M1 Basic A – 10. december 2026
 
 | Delopgave | Leverance og status |
 |---|---|
@@ -19,9 +19,12 @@
 | M1.3 | Gennemført. GitHub App, bot-identitet, rettigheder og kald af authentication-subworkflow er funktionstestet. De to [workflow-eksporter](../factory/n8n/workflows/m1-basic-a/) og dokumentationen er kontrolleret. |
 | M1.4 | Gennemført 9. december. [Refinement-workflowet](../factory/n8n/workflows/m1-basic-a/refinement.json) behandler højst ét issue pr. kørsel, publicerer specifikationen som GitHub App-botten og flytter efter kontrol issuet til `Ready for approval`. |
 | M1.5 | Gennemført, funktionstestet, eksporteret og dokumenteret. Ny ejerfeedback kan udløse en revision. Alle syv planlagte funktionstests nåede det forventede slutresultat. Revision 3 på #6 krævede manuel genopretning efter publicering. Se [M1.5-evalueringen](evaluation.md#m15--feedback-loop). |
+| M1.6 | Start Task bestod fire manuelle funktionstests. Automatisk polling startede senere #5 på grundlag af ejerens godkendelse af revision 3. |
+| M1.7 | PR Tracking knyttede #6 til PR #10 og flyttede issuet fra Building til Your QA og efter menneskelig merge til Done. |
+| M1.8 | På #5 blev feedback, godkendelse, manuel agentstart, PR, menneskelig QA og merge fulgt helt til automatisk Done. Se [evalueringsloggen](evaluation.md#m18--automatisk-end-to-end-test-på-5). |
 
 **Versionsforskellen er løst.** Efter publiceringen bekræftede MCP, at både den gemte og den publicerede definition indeholder forbindelsen fra subworkflow-triggeren til JWT-noden. Eksporten matcher begge. Funktionaliteten er manuelt testet. M1.3-kontrollen var manuel. I M1.4 observerede Elias efterfølgende en planlagt kørsel for issue #8. Se [evalueringsloggen](evaluation.md#m13-github-app-og-autentificering-8-december-2026).
 
 ## Næste trin
 
-Næste opgave er **M1.6 – Start Task Workflow**. Derefter følger **M1.7 – PR Tracking Workflow**, **M1.8 – samlet Basic A-test** og **M2 – Basic B og automatiseret runner**. Basic A og Basic B har fortsat forrang for yderligere Advanced-udvidelser. Se [projektplanen](plan.md).
+Næste milepæl er **M2 – Basic B og automatiseret HTTP-runner**. Runner, automatiseret uafhængig validering og Docker-isolation af coding agenten er endnu ikke implementeret. Der mangler mindst tre gennemførte kodeopgaver med issues og PR’er. Se [projektplanen](plan.md).

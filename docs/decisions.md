@@ -53,9 +53,17 @@ Den korte levetid begrænser brugen af et lækket installationstoken. Den privat
 | D26 | Identificér en specifikation ved bottens numeriske GitHub-ID og en markør på kommentarens første linje. Vælg højeste revisionsnummer. Accepter kun ikke-tom feedback fra ejerens numeriske ID, når afsenderen har typen `User`, og kommentaren ikke er publiceret gennem en GitHub App. Kontrollen gælder input til en revision. Godkendelse af kodearbejde er en anden handling. |
 | D27 | Gem revisionsnummer og senest behandlede feedback-ID i den nye specifikationskommentar. JavaScript beregner begge værdier. Det giver et læsbart revisionsspor og forebygger gentagelse ved sekventielle kørsler. Samtidige kørsler er ikke atomisk låst, og kommentar og label opdateres i separate API-kald. |
 
+## Afslutning af Basic A – 10. december 2026
+
+| ID | Beslutning og begrundelse |
+|---|---|
+| D28 | Knyt godkendelsen til både ejerens GitHub-konto og seneste specifikation. Start Task kræver en entydig `labeled`-hændelse for Approved, senere end specifikationens seneste redigering. Et åbent issue i Building blokerer næste start. Dette understøtter sekventiel drift, men læsning og opdatering er ikke en atomisk reservation. |
+| D29 | Knyt PR’en til opgaven via repository, præcis branch, målbranch og tidspunktet for Building. En genåbnet eller uændret gammel PR dokumenterer ikke en ny implementeringscyklus. På et åbent issue kræver Done en verificeret merge efter Your QA. Et lukket, administreret issue kan også få Done ved annullering. Kun dokumenterede merges tæller i opgaveloggen. |
+| D30 | Fasthold menneskelig QA og merge i Basic A. Registrér hvem der kørte hvilke tests og så hvilket resultat. En menneskelig genkørsel af agentens tests og en visuel inspektion er evidens for QA. Den særskilte automatiserede validering af diff og tests hører til Advanced. |
+
 ## Åbne spørgsmål
 
-- **Basic A:** Bot-identiteten er verificeret. Ejerens feedback til revisioner autoriseres efter D26. Menneskelig godkendelse af overgangen til kodearbejde udestår.
+- **Godkendelsens grænse:** GitHub-hændelsen identificerer en konto. Et kald med ejerens personlige token kan fremstå som samme bruger. Kontrollen alene beviser ikke, at et menneske fysisk satte labelen.
 - **Basic B:** Fastlæg sikkerhedskonfigurationen for den automatiserede agent, herunder separat arbejdsmappe og begrænset konfiguration uden personlige credentials. Afklar runnerens API-kontrakt og nødvendige rettigheder. Undersøg også binding af n8n-porten til localhost.
 - **Øvrige åbne valg:** Codex-autentificering i en container, testkommandoer, endelig bedømmelsesrubrik, præcist afleveringstidspunkt og faktisk tidsbudget. Port 3001 og backlog er fortsat forslag. Grundstrukturen er oprettet og kan udbygges efter behov.
 

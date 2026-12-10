@@ -1,6 +1,6 @@
 # Software Factory – projektplan
-Status pr. 9. december 2026: M1.1–M1.5 er gennemført. Fem issues er raffineret. Basic A afventer M1.6 – Start Task Workflow, M1.7 – PR Tracking Workflow og M1.8 – samlet Basic A-test. Derefter følger M2 – Basic B og automatiseret runner.
-Aflevering: 18. december 2026 (oplyst af Elias); internt mål 17. december. Arbejdsgrundlag 5–6 timer/dag inkl. weekend, foreløbigt.
+Status pr. 10. december 2026: Basic A har bestået sin tekniske end-to-end-test. To af mindst fem implementeringsopgaver er merget. M2 – Basic B er næste milepæl.
+Aflevering: 18. december 2026 (oplyst af Elias); internt mål 17. december. Det oprindelige arbejdsgrundlag var 5–6 timer pr. dag inklusive weekend. Ved den reviderede planbeslutning var budgettet ca. 3 timer pr. dag og 25–30 timers resterende arbejdstid. Tallene beskriver den daværende kapacitet.
 
 ## Formål og scope
 Individuelt eksamensprojekt i AI-agenter og automatisering. Byg, demonstrér og evaluér en fungerende Software Factory, ikke en ny coding agent. GitHub Issues er input og tilstand; n8n orkestrerer; runneren eksekverer Codex CLI; Elias godkender specifikation og kode. Den officielle version 2 af 25/11/2026 er autoritativ; se exam_requirements.md og sources.md.
@@ -43,6 +43,8 @@ I Basic A får n8n adgang til GitHub via et fælles authentication-subworkflow o
 I M1.5 henter n8n åbne issues og filtrerer på ejer, gyldigt issue-nummer, type (ingen PR), én gyldig tilstandslabel samt udfyldt titel og beskrivelse. For kandidater i `Ideas` eller `Ready for approval` læses kommentarhistorikken. Workflowet stopper ved ufuldstændig historik. Blandt de egnede opgaver vælges højst én pr. kørsel, med laveste issue-nummer først. Før overgangen til `Refining` genlæses issuet, og den forventede udgangstilstand kontrolleres.
 
 For en revision henter workflowet den seneste botspecifikation og ny autoriseret feedback til prompten. JavaScript beregner næste revision og ID’et på den senest behandlede feedbackkommentar. Hver revision publiceres som en ny kommentar. Efter fornyet tilstandskontrol sættes `Ready for approval`. Den menneskelige beslutning om at starte kodearbejdet er et særskilt trin.
+
+I den gennemførte Basic A-løsning poller Start Task efter `Approved`, kontrollerer godkendelsen mod den seneste specifikation og overdrager højst én opgave til manuel agentstart. PR Tracking følger PR’en fra `issue-N` til `main` i den aktuelle Building-cyklus. Elias står for QA og merge. Beslutningerne D28–D30 og [funktionstestene](evaluation.md) beskriver kontrol og begrænsninger. Runner, automatiseret uafhængig validering og Docker-isolation i arkitekturplanen er fortsat fremtidigt arbejde.
 
 ## State machine
 Ideas → Refining → Ready for approval → Approved → Building → Your QA → Done. Kommentar ved Ready for approval kan føre tilbage til Refining. Building kan give Waiting for you (spørgsmål, svar og genoptagelse) eller Stuck (fejl/timeout, retry eller lukning). Your QA kan sendes tilbage til Approved med menneskelig feedback. Kun mennesket godkender; n8n må kun genkøe efter en verificeret autoriseret menneskelig handling, aldrig en AI-kommentar. Se officiel beskrivelse for overgangene. Brug én state-label ad gangen; Flagged er separat advarselslabel. Kun Elias' opgaver må startes. Undgå dobbelteksekvering og dobbeltkommentarer med stabile run IDs, atomisk reservation og registrering af behandlede kommentarer/resultater.

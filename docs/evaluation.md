@@ -97,7 +97,7 @@ Ved afslutningen af M1.4 var #5–#8 åbne, hver med præcis én specifikationsk
 
 ## M1.5 – Feedback-loop
 
-De syv tilbageværende funktionstests nåede det forventede slutresultat. Test 3 krævede manuel genopretning efter en HTTP-fejl. Testene vedrører refinement af specifikationer. Fem udviklingsopgaver (#5–#9) er nu raffineret, og ingen er endnu afsluttet med en kode-PR.
+De syv tilbageværende funktionstests nåede det forventede slutresultat. Test 3 krævede manuel genopretning efter en HTTP-fejl. Testene vedrører refinement af specifikationer. Ved afslutningen af M1.5 var fem udviklingsopgaver (#5–#9) raffineret, men endnu ingen afsluttet med en kode-PR.
 
 ### Hvilken feedback behandles?
 
@@ -129,14 +129,67 @@ MCP bekræftede, at den gemte og den publicerede definition af `Factory - Refine
 
 Tokengrænsen var gendannet til 3.000, Schedule Trigger var sat til fem minutter, og URL’en i `Set Ready for Approval` var en expression. Eksportkontrollen fandt ingen indlejrede hemmeligheder, adgangstokens, private nøgler eller pinned execution data.
 
+## M1.6 – Start Task
+
+Fire manuelle integrationstests bestod. Uden godkendte kandidater blev ingen opgave startet. Da ejeren godkendte #6, leverede workflowet [revision 4](https://github.com/EliasBWGarcia/fretboard-trainer/issues/6#issuecomment-7566062827) og branch `issue-6` til manuel agentstart. En gentagelse startede ikke opgaven igen. Da #5 midlertidigt fik Approved, mens #6 var i Building, blev også denne start blokeret. Den efterfølgende automatiske start af #5 er tidsfæstet i M1.8. Se [Start Task](screenshots/25._start-task-workflow.png) og [kontrollen for en aktiv opgave](screenshots/26._single-active-task-guard.png).
+
+[Start Task](../factory/n8n/workflows/m1-basic-a/start-task.json) kontrollerer først alle åbne issues for Building, bortset fra PR’er. Blandt egnede ejer-issues med titel, beskrivelse og Approved som eneste tilstandslabel vælger den højst ét, med laveste issue-nummer først. Ufuldstændig paginering stopper behandlingen. For hvert issue undersøges seneste tilføjelse eller fjernelse af Approved. Seneste hændelse skal være en tilføjelse fra bruger-ID `179688334`, type `User`, med `performed_via_github_app` lig null. Sammenfaldende tidspunkter for de seneste ændringer giver ingen start.
+
+Specifikationen vælges efter højeste gyldige revision i kommentarer fra bot-ID `366469259` med markør for netop dette issue. Tvetydige revisionsnumre afvises. Godkendelsen skal ligge strengt efter specifikationens oprettelse og seneste redigering. Før labelopdateringen genlæses issue-nummer, ejer, åben tilstand, labels og `updated_at`. Øvrige labels bevares, og GitHubs svar kontrolleres. Overdragelsen indeholder `issueNumber`, `issueTitle`, `issueUrl`, `specificationRevision`, `specificationCommentId`, `specification`, `branchName` og `status: Building`. Elias starter coding agenten manuelt.
+
+## M1.7 – PR Tracking
+
+For [issue #6](https://github.com/EliasBWGarcia/fretboard-trainer/issues/6) fandt workflowet [PR #10](https://github.com/EliasBWGarcia/fretboard-trainer/pull/10) og flyttede Building til Your QA. En gentagelse med samme åbne PR gav nul items fra `Select PR Transition`. Elias kørte alle 95 tests med succes på 213 ms og mergede PR’en. Workflowet flyttede derefter issuet til Done. Merge-commit: `907346b123d96924f3d0e4ab299ccd318fffcd08`. Se [QA-overgangen](screenshots/27._pr-tracking-your-qa.png), [output for #6 og #10](screenshots/27.1_pr-tracking-your-qa-output.png), [Elias’ testresultat](screenshots/28._manual-qa-test-results.png) og [Done med merge som begrundelse](screenshots/29._pr-tracking-done.png).
+
+[PR Tracking](../factory/n8n/workflows/m1-basic-a/pr-tracking.json) bruger tilstandshistorikken til at afgrænse den aktuelle Building-cyklus. PR’en skal være oprettet efter indgangen i Building, komme fra præcis `issue-N` i projektets repository og have `main` i samme repository som mål. Før Your QA kræves én entydig, åben PR uden draft-status. Før Done på et åbent issue kræves en PR oprettet før QA og et `merged_at` efter indgangen i QA. En blot lukket PR, en gammel PR eller en merge før observeret QA er utilstrækkelig. En lukket opgave med ejer og én gyldig fabrikstilstand kan derimod få Done uden tilknyttet PR. Det kan betyde annullering.
+
+Workflowet vælger højst én overgang, genlæser relevante PR’er, labelhændelser og issuet og kontrollerer, at overgangen stadig er gyldig. Det bevarer andre labels og kontrollerer de returnerede labels. De syntetiske tests af bl.a. forældede og lukkede, umergede PR’er undersøger beslutningslogikken. Kørslerne på #6 og #5 afprøvede integrationen med levende GitHub-data. De sekventielle gentagelser dokumenterer dubletforebyggelse ved uændret tilstand. Der er fortsat et tidsrum mellem sidste læsning og skrivning, hvor en anden kørsel kan ændre tilstanden.
+
+## M1.8 – automatisk end-to-end-test på #5
+
+På [issue #5](https://github.com/EliasBWGarcia/fretboard-trainer/issues/5) modsagde rækkefølgen af stemningslabels i [revision 2](https://github.com/EliasBWGarcia/fretboard-trainer/issues/5#issuecomment-7580989657) kravet om øverste og nederste streng. Efter yderligere feedback fastlagde [revision 3](https://github.com/EliasBWGarcia/fretboard-trainer/issues/5#issuecomment-7581114247) rækkefølgen **High E, B, G, D, A, Low E** oppefra og ned. Sammen med de forkerte toneindeks på #6 og den manglende kontekst fra andre issues på #9 viser det, hvorfor selv en skemagyldig specifikation kræver fagligt review.
+
+**Observeret forløb 10. december 2026 (CET).** Tiden i højre kolonne er afstanden til den foregående hændelse.
+
+| Hændelse | Klokkeslæt | Forløbet tid |
+|---|---:|---:|
+| Første feedback | 10:08:11 | — |
+| Revision 2 publiceret | 10:10:41 | 2 min 30 s |
+| Anden feedback | 10:13:11 | 2 min 30 s |
+| Revision 3 publiceret | 10:15:42 | 2 min 31 s |
+| Elias sætter Approved | 10:17:15 | 1 min 33 s |
+| Start Task sætter Building automatisk | 10:19:57 | 2 min 42 s |
+| PR #11 oprettet | 10:32:53 | 12 min 56 s |
+| PR Tracking sætter Your QA automatisk | 10:34:47 | 1 min 54 s |
+| Elias merger | 10:41:08 | 6 min 21 s |
+| PR Tracking sætter Done automatisk | 10:44:47 | 3 min 39 s |
+
+Fra første feedback til Done gik **36 min 36 s**. Intervallerne frem til revision 2, revision 3, Building, Your QA og Done omfatter ventetid på femminutters polling samt API- og workflowbehandling. Hændelserne kan ikke isolere pollingventetid, modeltid eller n8ns faktiske eksekveringstid. Perioden fra Building til PR omfatter manuel agentstart og implementering. Fra Your QA til merge indgår menneskelig QA.
+
+[PR #11](https://github.com/EliasBWGarcia/fretboard-trainer/pull/11) leverede en React/Vite-frontend med seks strenge, 13 båndkolonner og 78 identificerbare positioner. Implementeringscommit: `b3a5c1ed355791e002d8f142c3c1db1a45e971a6`. Merge-commit: `bf0bed0fed33b779c6b5d5d76f3bbb7760f0c9d1`. De 95 eksisterende tests var uændrede. Én ny renderingstest dækkede gribebrættet. Elias genkørte selv agentens tests: **96/96 bestod på 418 ms**. Han inspicerede også det [renderede gribebræt](screenshots/30._generated-fretboard-human-qa.png). Codex rapporterede et vellykket produktionsbuild og layoutkontrol ved 1024, 1280 og 1920 px. En særskilt menneskelig gentagelse af buildet og alle tre bredder er ikke dokumenteret. Skærmlæseradfærd er ikke manuelt testet. Der forelå intet skærmbillede nr. 31 ved gennemgangen.
+
+Basic A har dermed bestået den tekniske end-to-end-test med planlagt polling, menneskelig godkendelse, manuel agentstart, QA og merge. Genkørsel af agentens tests er evidens for regressionstest. Automatiseret uafhængig validering af ændringer, Docker-isolation og Basic B-runneren er endnu ikke implementeret. Godkendelseshændelsen tilskrives ejerens GitHub-konto. Hændelsen alene kan ikke skelne et fysisk klik fra automatisering med ejerens personlige token.
+
+### Kontrol af eksporter 10. december
+
+| Publiceret workflow | Versions-ID (gemt og publiceret) | Noder / forbindelser | Fejl / advarsler |
+|---|---|---:|---:|
+| Refinement | `40f25565-d138-44c9-b6a6-1e1a84f98093` | 26 / 25 | 0 / 3 |
+| Start Task | `2cfa17ba-d6ee-4129-9e6d-9e7a5c583db5` | 12 / 11 | 0 / 0 |
+| PR Tracking | `8a271d64-eddf-46a5-b834-b3b479cca39d` | 14 / 13 | 0 / 0 |
+| GitHub App Authentication | `254878e8-75a5-48d6-a856-7b1de2ed3b3f` | 4 / 3 | 0 / 0 |
+
+MCP viste overensstemmelse mellem gemt og publiceret definition for alle fire. Refinements tre advarsler angik Execute Once ved hentning af skabelon, prompt og projektkontekst. De fire eksporter indeholder konfiguration, credential-referencer og dynamiske tokenudtryk. Der blev ikke fundet indlejrede adgangstokens, private nøgler, credential-hemmeligheder eller pinned data. Dette var en læse- og konfigurationskontrol. Genimport er ikke funktionstestet.
+
 ## Evaluering af reelle eksamensopgaver
 
-Start opgaveloggen ved første reelle opgave. Test-issues #1–#4 indgår hverken i loggen eller i succesraten. Gem issue-/PR-link, commit, n8n-kørsels-ID, loguddrag og screenshots uden hemmeligheder.
+To af mindst fem krævede implementeringsopgaver er merget. Test-issues #1–#4 indgår hverken i loggen eller i succesraten. Gem issue-/PR-link, commit, n8n-kørsels-ID, loguddrag og screenshots uden hemmeligheder.
 
 ## Task log
 | Issue/PR | Niveau | Model | Runs | Første run succes | Spørgsmål | Stuck | Tid | Tests/build | Intervention | Resultat/evidens |
 |---|---|---|---|---|---|---|---|---|---|---|
-| — | — | — | — | — | — | — | — | — | — | — |
+| #6 / [PR #10](https://github.com/EliasBWGarcia/fretboard-trainer/pull/10) | Basic A | — | — | — | — | — | — | 95/95, 213 ms (Elias) | Manuel QA og merge | Merget, Done |
+| #5 / [PR #11](https://github.com/EliasBWGarcia/fretboard-trainer/pull/11) | Basic A | — | — | — | — | — | 36 min 36 s fra feedback til Done | 96/96, 418 ms (Elias). Build bestået (Codex) | Korrigerende feedback, visuel QA og merge | Merget, Done |
 
 Mindst fem reelle tasks. Registrér start/slut (skeln køretid fra ventetid), retries, human intervention, acceptance criteria, reviewer findings/afgørelser, Flagged og faktisk merge/close. Første-run succes = opfyldt krav uden ny agent-run; definér denominator og håndtér afbrudte tasks. Tokens/omkostninger kun hvor observerbare; abonnement og API skelnes. Ukendt er ukendt, ikke 0.
 
