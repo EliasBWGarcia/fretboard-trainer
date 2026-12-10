@@ -25,6 +25,8 @@
 
 **Versionsforskellen er løst.** Efter publiceringen bekræftede MCP, at både den gemte og den publicerede definition indeholder forbindelsen fra subworkflow-triggeren til JWT-noden. Eksporten matcher begge. Funktionaliteten er manuelt testet. M1.3-kontrollen var manuel. I M1.4 observerede Elias efterfølgende en planlagt kørsel for issue #8. Se [evalueringsloggen](evaluation.md#m13-github-app-og-autentificering-8-december-2026).
 
-## Næste trin
+## M2 Basic B – 10. december 2026
 
-Næste milepæl er **M2 – Basic B og automatiseret HTTP-runner**. Runner, automatiseret uafhængig validering og Docker-isolation af coding agenten er endnu ikke implementeret. Der mangler mindst tre gennemførte kodeopgaver med issues og PR’er. Se [projektplanen](plan.md).
+**M2.1 er besluttet. M2.2 er funktionelt verificeret i mock-tilstand og afventer commit efter accepteret review.** Elias afprøvede HTTP-kontrakten, reservation af én kørsel, idempotens, persistens, genopretning efter SIGKILL og timeout. En forespørgsel fra den faktiske n8n-container nåede health-endpointet på MacBook’en. Alle 13 automatiserede tests bestod både hos Elias og ved reviewet. Se [beslutningerne](decisions.md#m21--arkitektur-for-basic-b) og [testprotokollen](evaluation.md#m22--express-runner-foundation).
+
+Basic B som helhed er fortsat under udvikling. Runneren mangler reel Codex-eksekvering og Git-operationer, og der er endnu ingen n8n-workflows til at starte kørsler og hente resultater. Agentisolation og automatiseret uafhængig validering udestår. De simulerede kørsler indgår ikke i opgaveloggen. To af mindst fem krævede kodeopgaver er merget.

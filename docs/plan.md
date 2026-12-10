@@ -1,5 +1,5 @@
 # Software Factory – projektplan
-Status pr. 10. december 2026: Basic A har bestået sin tekniske end-to-end-test. To af mindst fem implementeringsopgaver er merget. M2 – Basic B er næste milepæl.
+Status pr. 10. december 2026: Basic A har bestået sin tekniske end-to-end-test. To af mindst fem implementeringsopgaver er merget. I Basic B er M2.1 besluttet, og M2.2 er funktionelt verificeret med en simuleret eksekvering. Reviewfundene er accepteret for prototypen med én runnerproces pr. datamappe. M2.2 afventer commit.
 Aflevering: 18. december 2026 (oplyst af Elias); internt mål 17. december. Det oprindelige arbejdsgrundlag var 5–6 timer pr. dag inklusive weekend. Ved den reviderede planbeslutning var budgettet ca. 3 timer pr. dag og 25–30 timers resterende arbejdstid. Tallene beskriver den daværende kapacitet.
 
 ## Formål og scope
@@ -36,15 +36,15 @@ flowchart TD
   N --> V[AI Reviewer read-only tools]
   V --> N
 ```
-Basic A: mennesket er runner. Basic B: Express REST API, Node.js ES modules, child_process.spawn uden shell, Git CLI, én aktiv opgave, timeout 30 min, asynkron behandling og polling. n8n i Docker; runner og Codex på MacBook; GitHub cloud. n8n når runneren via host.docker.internal:3001 (port forslag); verificér forbindelsen og beskyt API med autentificering. Ingen offentlig runner. Senere containerisering. GitHub Actions er CI, ikke vores egen runner.
+Diagrammet viser målarkitekturen. I Basic A starter Elias coding agenten manuelt. I M2.2 kører en lokal Express-server på MacBook’en med JavaScript-moduler og én aktiv mock-kørsel. Klienten sender `POST /runs` og henter resultatet med `GET /runs/:runId`. Lokal JSON-lagring gør det muligt at fortsætte polling efter genstart. Standardgrænsen er 30 minutter. Fra n8n-containeren nåede en Node.js-klient runnerens health-endpoint via `host.docker.internal:3001`. Kald af det beskyttede API fra en n8n-node udestår. Se [M2.2-evalueringen](evaluation.md#m22--express-runner-foundation).
 
-I Basic A får n8n adgang til GitHub via et fælles authentication-subworkflow og appens installation på projektets repository (D17). Appen kan skrive til Issues og læse Contents, Metadata og Pull requests. I Basic B kræver runnerens Git-skrivning og oprettelse af pull requests separate rettigheder. Coding agenten må ikke kunne kalde authentication-workflowet eller n8ns API eller læse credentials.
+I Basic A bruger n8n GitHub App-integrationen fra D17. I den aftalte Basic B-arkitektur starter runneren senere Codex CLI via `child_process.spawn` uden shell i en separat arbejdsmappe og håndterer Git, herunder push af `issue-N`. n8n skal vedligeholde issue-tilstande og oprette PR’en. Elias godkender specifikationen og merger efter QA. Adskilte rettigheder til Git og PR-oprettelse skal etableres, og agenten må ikke få adgang til n8ns API eller credentials.
 
 I M1.5 henter n8n åbne issues og filtrerer på ejer, gyldigt issue-nummer, type (ingen PR), én gyldig tilstandslabel samt udfyldt titel og beskrivelse. For kandidater i `Ideas` eller `Ready for approval` læses kommentarhistorikken. Workflowet stopper ved ufuldstændig historik. Blandt de egnede opgaver vælges højst én pr. kørsel, med laveste issue-nummer først. Før overgangen til `Refining` genlæses issuet, og den forventede udgangstilstand kontrolleres.
 
 For en revision henter workflowet den seneste botspecifikation og ny autoriseret feedback til prompten. JavaScript beregner næste revision og ID’et på den senest behandlede feedbackkommentar. Hver revision publiceres som en ny kommentar. Efter fornyet tilstandskontrol sættes `Ready for approval`. Den menneskelige beslutning om at starte kodearbejdet er et særskilt trin.
 
-I den gennemførte Basic A-løsning poller Start Task efter `Approved`, kontrollerer godkendelsen mod den seneste specifikation og overdrager højst én opgave til manuel agentstart. PR Tracking følger PR’en fra `issue-N` til `main` i den aktuelle Building-cyklus. Elias står for QA og merge. Beslutningerne D28–D30 og [funktionstestene](evaluation.md) beskriver kontrol og begrænsninger. Runner, automatiseret uafhængig validering og Docker-isolation i arkitekturplanen er fortsat fremtidigt arbejde.
+I den gennemførte Basic A-løsning poller Start Task efter `Approved`, kontrollerer godkendelsen mod den seneste specifikation og overdrager højst én opgave til manuel agentstart. PR Tracking følger PR’en fra `issue-N` til `main` i den aktuelle Building-cyklus. Elias står for QA og merge. Beslutningerne D28–D30 og [funktionstestene](evaluation.md) beskriver kontrol og begrænsninger. Automatiseret agentkørsel, uafhængig validering og Docker-isolation er fortsat planlagt.
 
 ## State machine
 Ideas → Refining → Ready for approval → Approved → Building → Your QA → Done. Kommentar ved Ready for approval kan føre tilbage til Refining. Building kan give Waiting for you (spørgsmål, svar og genoptagelse) eller Stuck (fejl/timeout, retry eller lukning). Your QA kan sendes tilbage til Approved med menneskelig feedback. Kun mennesket godkender; n8n må kun genkøe efter en verificeret autoriseret menneskelig handling, aldrig en AI-kommentar. Se officiel beskrivelse for overgangene. Brug én state-label ad gangen; Flagged er separat advarselslabel. Kun Elias' opgaver må startes. Undgå dobbelteksekvering og dobbeltkommentarer med stabile run IDs, atomisk reservation og registrering af behandlede kommentarer/resultater.
@@ -53,6 +53,7 @@ Ideas → Refining → Ready for approval → Approved → Building → Your QA 
 - M0: repo, labels, credentials, miljø, dokumenter. Test GitHub-adgang og n8n. Ingen secrets i Git.
 - M1 Basic A: tre workflows (refine inkl. kommentar-loop, start, PR tracking), egen template og prompt; manuelt Codex på issue-N; vis komplet flow til menneskelig QA og Done.
 - M2 Basic B: runner HTTP API, start/collect-result workflows, branch og Git push, structured done/question/stuck, spørgsmål via issue og genoptagelse på samme branch, timeout 30 min, én aktiv opgave, kun ejerens issues. Test succes, spørgsmål, fejl og samtidige requests; ingen auto-merge.
+  - **Acceptkriterium for M2.3 ved timeout:** Runneren skal afslutte den reelle Codex-proces og dens relevante underprocesser, før den frigiver pladsen til næste kørsel. En integrationstest skal udløse timeout under reel eksekvering og kontrollere i operativsystemet, at processerne er afsluttet inden frigivelsen. Sluttilstanden `finished/stuck` alene opfylder ikke kriteriet.
 - M3 Advanced: runner verificerer faktisk diff og kører tests selv; ingen ændring eller fejl → Stuck; eksisterende tests eller .github/ ændret → Flagged med advarsel. GitHub Actions på PR: npm ci, Vitest, Vite build, relevante runner-tests; beskyt main hvor muligt. Beskyt valideringskode mod manipulation, kør ukendt kode med begrænsede rettigheder.
 - M4 Advanced: AI Reviewer i separat n8n-workflow; læs spec, diff, kode og testresultater med read-only tools; strukturerede findings med fil/evidens; workflow poster rådgivende kommentar. Elias accepterer/afviser feedback; ingen write/approve/merge tools hos agenten. Brug anden model end coding agent hvis muligt.
 - M5 Advanced: sammenlign LLM Chain med AI Agent med repository-tools. Samme model hvis muligt, samme issue, repo-revision, rubric og template; registrér forskelle i kontekst, tid, kvalitet, tokenforbrug og menneskelig rettelse. Ikke automatisk erstatte baseline.
@@ -69,6 +70,12 @@ Ved gennemgangen den 9. december af den officielle projektbeskrivelse (PDF, vers
 | P2 | AI Reviewer er en valgfri udvidelse. GitHub Actions CI og sammenligningen af LLM Chain med AI Agent er projektets egne tillæg. |
 
 Metrics er en valgfri udvidelse. Vi indsamler evalueringsdata løbende fra de faktiske opgaver. Yderligere fejlgrene i refinement, fremprovokerede fejl ved konteksthentning, avanceret låsning og automatisk genopretning efter delvis publicering udskydes. RAG og selvstændig MCP ligger fortsat uden for scope. Se [eksamenskravene](exam_requirements.md).
+
+### Revideret prioritering den 10. december 2026
+
+Efter M2.2 er første mål et komplet og stabilt Basic B-forløb, som Elias kan demonstrere fra godkendt issue til PR og menneskelig QA. Gennemfør mindst fem reelle udviklingsopgaver med tilhørende issues og PR’er. Prioritér alle obligatoriske eksamensleverancer, og afsæt tid til evaluering, arkitekturdiagram og rapport sideløbende med implementeringen.
+
+Uafhængig validering og Docker-isolation er fortsat de foretrukne Advanced-elementer. De må kun tage tid, hvis Basic B stadig kan gøres afleveringsklart til tiden. GitHub Actions CI, AI Reviewer, sammenligningen af LLM Chain og AI Agent samt særskilt automatisering af målinger udskydes, indtil alle obligatoriske leverancer er færdige. Registrér fortsat faktiske testresultater undervejs. Begræns nye funktioner, afhængigheder og arkitekturlag til det, de prioriterede leverancer kræver.
 
 ## Tidsplan (mål, ikke garanti)
 | Dato | Mål |

@@ -168,7 +168,7 @@ Fra første feedback til Done gik **36 min 36 s**. Intervallerne frem til revisi
 
 [PR #11](https://github.com/EliasBWGarcia/fretboard-trainer/pull/11) leverede en React/Vite-frontend med seks strenge, 13 båndkolonner og 78 identificerbare positioner. Implementeringscommit: `b3a5c1ed355791e002d8f142c3c1db1a45e971a6`. Merge-commit: `bf0bed0fed33b779c6b5d5d76f3bbb7760f0c9d1`. De 95 eksisterende tests var uændrede. Én ny renderingstest dækkede gribebrættet. Elias genkørte selv agentens tests: **96/96 bestod på 418 ms**. Han inspicerede også det [renderede gribebræt](screenshots/30._generated-fretboard-human-qa.png). Codex rapporterede et vellykket produktionsbuild og layoutkontrol ved 1024, 1280 og 1920 px. En særskilt menneskelig gentagelse af buildet og alle tre bredder er ikke dokumenteret. Skærmlæseradfærd er ikke manuelt testet. Der forelå intet skærmbillede nr. 31 ved gennemgangen.
 
-Basic A har dermed bestået den tekniske end-to-end-test med planlagt polling, menneskelig godkendelse, manuel agentstart, QA og merge. Genkørsel af agentens tests er evidens for regressionstest. Automatiseret uafhængig validering af ændringer, Docker-isolation og Basic B-runneren er endnu ikke implementeret. Godkendelseshændelsen tilskrives ejerens GitHub-konto. Hændelsen alene kan ikke skelne et fysisk klik fra automatisering med ejerens personlige token.
+Basic A har dermed bestået den tekniske end-to-end-test med planlagt polling, menneskelig godkendelse, manuel agentstart, QA og merge. Genkørsel af agentens tests er evidens for regressionstest. Ved afslutningen af Basic A udestod automatiseret uafhængig validering af ændringer, Docker-isolation og Basic B-runneren. Godkendelseshændelsen tilskrives ejerens GitHub-konto. Hændelsen alene kan ikke skelne et fysisk klik fra automatisering med ejerens personlige token.
 
 ### Kontrol af eksporter 10. december
 
@@ -180,6 +180,49 @@ Basic A har dermed bestået den tekniske end-to-end-test med planlagt polling, m
 | GitHub App Authentication | `254878e8-75a5-48d6-a856-7b1de2ed3b3f` | 4 / 3 | 0 / 0 |
 
 MCP viste overensstemmelse mellem gemt og publiceret definition for alle fire. Refinements tre advarsler angik Execute Once ved hentning af skabelon, prompt og projektkontekst. De fire eksporter indeholder konfiguration, credential-referencer og dynamiske tokenudtryk. Der blev ikke fundet indlejrede adgangstokens, private nøgler, credential-hemmeligheder eller pinned data. Dette var en læse- og konfigurationskontrol. Genimport er ikke funktionstestet.
+
+## M2.2 – Express Runner Foundation
+
+Den 10. december 2026 afprøvede Elias runneren på MacBook’en med syntetiske opgaver. Testene vedrører HTTP, eksekveringstilstand og lagring. De tæller ikke med blandt de fem krævede udviklingsopgaver, og varigheden af en mock-kørsel siger intet om coding agentens ydelse.
+
+### Manuelle funktionstests
+
+| Nr. | Forsøg | Observeret resultat og evidens |
+|---|---|---|
+| 1 | Server og health | Express lyttede på `127.0.0.1:3001` i mock-tilstand. GET af `/health` gav 200 med `status: ok` og `executionEnabled: true`. |
+| 2 | Autentificering | Både manglende og forkert Bearer-token gav 401 med samme generiske fejltekst. |
+| 3 | Asynkron eksekvering | POST gav 202. Omgående polling gav 200 og `running`. Senere var samme kørsel `finished/done`. For `7e2c7678-1047-46ba-bc91-70cc75b34773` var start og slut `2026-12-10T16:27:33.421Z` og `2026-12-10T16:27:38.433Z`, en registreret varighed på **5012 ms**. Mock-eksekveringen ændrede ingen kode. [Gemt slutresultat](screenshots/39._runner-persistence-after-restarted-server.png) |
+| 4 | Én aktiv kørsel | A fik 202. B fik 409 med `Another run is active`, mens A kørte, og derefter 202, da A var færdig. De manuelle kald kom lige efter hinanden. Testpakken starter også konkurrerende kald parallelt. [Reservation og frigivelse](screenshots/32._runner-concurrency-test.png) |
+| 5 | Idempotens | Samme input og request-ID gav 200 med det oprindelige run-ID og `finished`. En anden specifikation med samme request-ID gav 409 med `requestId already used with different input`. [Gentagelse](screenshots/33._runner-idempotency-replay.png) og [konflikt](screenshots/34._runner-idempotency-conflict.png) |
+| 6 | Inputvalidering og opslag | Branch `main` og tom specifikation gav hver 400. Opslag på et ukendt UUID i gyldigt format gav 404. [Branch](screenshots/35._runner-invalid-branch.png), [specifikation](screenshots/36._runner-empty-specification.png) og [run-ID](screenshots/37._runner-unknown-run.png) |
+| 7 | Persistens | Efter de tre accepterede kørsler lå der præcis tre JSON-filer med rettighederne 0600. Ved genstart var run-ID, tidsstempler og resultat bevaret. Gentaget POST gav 200 med oprindeligt ID. [Filer og rettigheder](screenshots/38._runner-persisted-files.png), [opslag efter genstart](screenshots/39._runner-persistence-after-restarted-server.png) og [gentaget POST](screenshots/40._runner-idempotency-after-restarted-server.png) |
+| 8 | Genopretning efter SIGKILL | Bestået. Den accepterede kørsel kunne efter genstart hentes med samme UUID, `finished` og `stuck`. Se evidensgennemgangen nedenfor. |
+| 9 | Timeout | Ved en grænse på 1000 ms gav POST 202 og efterfølgende GET 200 med `finished/stuck` og `Execution timed out.`. Fra `2026-12-10T17:38:00.036Z` til `2026-12-10T17:38:01.043Z` gik **1007 ms**. Elias gendannede derefter 1800000 ms før netværkstesten. [Timeout](screenshots/44._runner-timeout-test.png) |
+| 10 | Containerens netværksvej | Node.js `fetch` inde i `n8n-local-n8n-1` nåede `http://host.docker.internal:3001/health`. Svaret var 200 med `status: ok` og `executionEnabled: true`, mens runneren var bundet til loopback. Forsøget dækkede det offentlige endpoint. Autentificerede kald fra en HTTP Request-node og et samlet n8n-workflow udestår. [Kald fra containeren](screenshots/45._runner-docker-connectivity.png) |
+
+**Evidens for test 8.** Nr. 41 viser 202, run-ID `31b5b64a-55e7-4607-9623-4c93878f92dc` i Location-headeren og kommandoen `kill -KILL` på runnerens PID. Nr. 42 viser, at runneren igen lytter på port 3001. Nr. 43 viser 200 for præcis samme ID med begrundelsen `Execution was interrupted by a runner restart.` Det dokumenterer, at posten var tilgængelig efter genstart. Den absolutte datasti og en kvittering for processtoppet er ikke begge udskrevet i billedserien. Der ses intet nyt forsøg. I den automatiserede test dræbes en særskilt Node-proces, og runneren åbner eksplicit samme midlertidige mappe igen. Testen kontrollerer slutresultatet på disk, genbrug af ID og én fil. Gennemgangen af opstartskoden viser, at den gemmer et afbrudt resultat uden at kalde eksekveringsfunktionen. Testen har ingen særskilt kaldetæller. Dens indsprøjtede assertion ved et uventet kald kan blive fanget af runnerens almindelige fejlhåndtering. [Accept og SIGKILL](screenshots/41._runner-interrupted-execution.png), [genstart](screenshots/42._runner-restart.png) og [genoprettet post](screenshots/43._runner-crash-recovery.png)
+
+### Automatiserede tests og fejlhåndtering
+
+| Kørsel fra `factory/runner` | Bestået | Fejlet | Sprunget over | Samlet tid |
+|---|---:|---:|---:|---:|
+| Elias, `npm ci` efterfulgt af `npm test` | 13 | 0 | 0 | 5511,64975 ms (tests) |
+| Ny kørsel af `npm test` ved reviewet | 13 | 0 | 0 | 5513,377167 ms |
+
+Elias observerede nul kendte sårbarheder i de auditerede afhængigheder ved installationen. Reviewet gentog testpakken. Den forventede fejlmeddelelse om lagring af slutresultatet kom under en bestået negativ test. Her flytter testen datamappen for at fremprovokere skrivefejlen. Runneren holder pladsen reserveret og svarer 503, så næste kørsel ikke overtager efter et resultat, der aldrig blev gemt. Fejler den første skrivning, returneres 503 før eksekvering, og pladsen frigives. Det er den afprøvede fail-closed-adfærd.
+
+Inputkontrollen afviser ekstra felter, tomme strenge, ugyldige numre og uoverensstemmelse mellem issue, URL og branch. HTTP-laget begrænser JSON til 128 KiB og autentificerer før behandling af request body. Reservation og første skrivning foregår i samme synkrone forløb før `setImmediate` starter mock-eksekveringen. Det forklarer, hvorfor samtidige forsøg med forskellige ID'er kun får én accept, og hvorfor en identisk gentagelse kan få samme ID, mens kørslen er aktiv. Fejl i eksekveringsfunktionen bliver til et generisk `stuck`-resultat. Timeouttesten bekræfter, at et sent svar ikke overskriver dette resultat. [HTTP-ruter](../factory/runner/src/routes/runs.js), [kørselsstyring](../factory/runner/src/services/runService.js) og [testpakke](../factory/runner/tests/runner.test.js)
+
+### Reviewfund og driftsgrænser
+
+- **Genstart kræver eksklusiv adgang til datamappen.** Opstarten genopretter poster, før serveren binder porten. En ekstra proces kan derfor markere den første proces’ aktive kørsel som afbrudt, selv hvis den selv bagefter afvises på den optagne port. Det følger af kalderekkefølgen. Der er ikke udført en manuel test med to runnerprocesser. [Serverstart](../factory/runner/src/server.js)
+- **Timeout sætter en grænse for svaret.** Runneren sender et abortsignal og kan frigive pladsen, når timeoutresultatet er gemt. En eksekveringsfunktion, der ignorerer signalet, kan fortsætte. Terminering af Codex og eventuelle underprocesser kræver særskilt verifikation, når de bliver integreret.
+- **Datamappen er en tillidsgrænse.** Nye mapper oprettes med 0700, og nye filer med 0600. En allerede eksisterende mappes rettigheder strammes ikke. Input ligger i klartekst. Bearer-headeren gemmes ikke, men følsomme oplysninger indsat i selve specifikationen ville følge med. Opstarten kontrollerer bl.a. UUID, filnavn, request-ID og status, men genvaliderer ikke hele inputtet, resultatet eller tidsstemplerne i en eksisterende fil. Atomisk omdøbning beskytter udskiftningen af én fil. Der er ingen eksplicit `fsync`, transaktion på tværs af filer eller distribueret lås. Test 8 dækkede processtop, ikke strømsvigt. [Fillager](../factory/runner/src/services/runStore.js)
+- **Identitet og eksponering.** Det delte token giver adgang til alle kørsler og identificerer ingen individuel klient. Runneren efterprøver heller ikke den menneskelige GitHub-godkendelse. Elias observerede, at n8n-containerens port 5678 var publiceret på alle værtens IPv4- og IPv6-interfaces. Eksponeringen skal vurderes separat fra runnerens binding til 127.0.0.1.
+- **Driftssignaler og vækst.** Health viser valgt eksekveringstilstand. Ved en fejl i slutlagringen kan health stadig svare 200, selv om nye kørsler får 503. Alle gemte kørsler indlæses i hukommelsen ved opstart. Der er ingen automatisk sletning af ældre poster.
+- **Dokumentation og privatliv.** Billederne 32–45 er gennemgået visuelt. Nr. 42 viser det syntetiske lokale testtoken. Terminalprompterne viser lokalt bruger- og maskinnavn, og nr. 38 viser også en midlertidig sti. Der blev ikke fundet synlige produktionscredentials.
+
+M2.2 er funktionelt verificeret for én runnerproces i mock-tilstand og afventer commit efter accepteret review. Reel Codex-eksekvering, automatiseret Git, n8n-workflowintegration og sikkerhedsisolation af agenten er fortsat planlagt.
 
 ## Evaluering af reelle eksamensopgaver
 

@@ -61,10 +61,40 @@ Den korte levetid begrænser brugen af et lækket installationstoken. Den privat
 | D29 | Knyt PR’en til opgaven via repository, præcis branch, målbranch og tidspunktet for Building. En genåbnet eller uændret gammel PR dokumenterer ikke en ny implementeringscyklus. På et åbent issue kræver Done en verificeret merge efter Your QA. Et lukket, administreret issue kan også få Done ved annullering. Kun dokumenterede merges tæller i opgaveloggen. |
 | D30 | Fasthold menneskelig QA og merge i Basic A. Registrér hvem der kørte hvilke tests og så hvilket resultat. En menneskelig genkørsel af agentens tests og en visuel inspektion er evidens for QA. Den særskilte automatiserede validering af diff og tests hører til Advanced. |
 
+## M2.1 – arkitektur for Basic B
+
+Elias og ChatGPT aftalte følgende arbejdsdeling. Status ved gennemgangen den 10. december 2026 fremgår af sidste kolonne.
+
+| ID | Beslutning, alternativ og afvejning | Status |
+|---|---|---|
+| D31 | Brug Node.js, Express og JavaScript ES-moduler på MacBook’en. En containeriseret runner kunne give en særskilt driftsgrænse, men den lokale proces passer til det eksisterende CLI-miljø og kræver mindre opsætning. | HTTP-serveren er implementeret. |
+| D32 | Brug HTTP på port 3001. Klienten afleverer opgaven med POST og poller resultatet med GET. Et enkelt langvarigt HTTP-kald ville knytte agentens levetid til forbindelsen. Polling kræver flere kald, men klienten kan vende tilbage med samme run-ID. | API'et er afprøvet med mock. Containerens netværksvej er verificeret. Workflowintegrationen udestår. |
+| D33 | Lad højst én opgave køre ad gangen med 30 minutters standardtimeout. Parallelle opgaver ville kræve koordinering af arbejdsmapper og ressourcer. Gem kørsler lokalt som JSON, så klienten kan genoptage opslag efter genstart uden at drive en database. | Reservation, persistens og konfigurerbar timeout er testet med mock. |
+| D34 | Runneren skal starte Codex CLI med separate argumenter via `child_process.spawn` uden shell og bruge en separat arbejdsmappe. Det begrænser fortolkning af argumenter og holder agentens ændringer ude af udviklingscheckoutet. Arbejdsmappen giver ikke i sig selv sikkerhedsisolation. | Besluttet. Processtart, processtop og arbejdsmappe er endnu ikke implementeret. |
+| D35 | Runneren skal håndtere Git på opgavebranchen. n8n skal styre issue-tilstande og oprette PR'en efter push. Det præciserer ansvaret fra D17 og samler GitHub-orkestreringen i n8n. Til gengæld skal systemerne kunne korrelere resultat og branch på tværs af HTTP. Menneskelig godkendelse af specifikationen og menneskelig merge er obligatoriske. | Princippet om menneskelig kontrol er afprøvet i Basic A. Automatisk Git og PR-oprettelse i Basic B udestår. |
+| D36 | Hold tre begreber adskilt. GitHub har f.eks. labelen `Building`, runneren har `running` eller `finished`, og en afsluttet kørsel har udfaldet `done`, `question` eller `stuck`. Det gør både et spørgsmål og en fejl til afsluttede kørsler, som n8n senere kan reagere på. | Kontrakten er implementeret. Mock returnerer normalt `done`. |
+
+## M2.2 – implementeringsbeslutninger den 10. december 2026
+
+| ID | Beslutning og konsekvens |
+|---|---|
+| D37 | Bind som standard til `127.0.0.1`. Hold `GET /health` offentligt og minimalt, og kræv delt Bearer-token på begge run-endpoints. Det giver enkel lokal adgangskontrol. Alle med tokenet kan starte og læse kørsler. Individuel klientidentitet og godkendelse af selve opgaven skal håndteres andetsteds. |
+| D38 | Lad klienten vælge `requestId` for ét forsøg og serveren tildele et UUID som `runId`. Slå kendte forsøg op før kontrollen for optaget runner. En identisk gentagelse kan dermed få det oprindelige run-ID. Ændret input afvises med 409. Et nyt forsøg kræver et nyt request-ID. |
+| D39 | Reservér pladsen synkront i én proces før første lagring. Start først eksekveringen asynkront efter vellykket lagring. Det lukker kapløbet mellem to HTTP-kald i samme proces. Der er ingen distribueret lås. Kun én proces må åbne datamappen, også under opstart. |
+| D40 | Gem én JSON-fil pr. servergenereret UUID. Skriv først til en ny, privat fil i samme mappe og erstat målfilen med atomisk omdøbning. En fejlet første skrivning giver 503 og frigiver pladsen. Fejler den sidste skrivning, blokeres nye kørsler indtil genstart. En efterladt `running`-post afsluttes som `stuck` uden automatisk genforsøg, da et genforsøg senere kan gentage sideeffekter. |
+| D41 | Deaktivér eksekvering som standard og kræv et eksplicit valg af `mock`. Valider tilladte felter, projektets issue-URL og branchen `issue-N` før reservation. Det afgrænser, hvad API'et kan sætte i gang, også når klienten er autentificeret. |
+| D42 | Brug Nodes indbyggede testværktøjer, lokal HTTP og midlertidige datamapper. En udskiftelig eksekveringsfunktion gør det muligt at fremprovokere fejl, timeout og sene svar uden Codex eller eksterne tjenester. Effekten på rigtige underprocesser kræver en senere integrationstest. |
+
+## D43 – afleveringsklart Basic B først, 10. december 2026
+
+Elias og ChatGPT reviderede prioriteringen fra D24. Den resterende tid skal først sikre et komplet, stabilt Basic B, der kan demonstreres, mindst fem reelle udviklingsopgaver med issues og PR’er samt alle obligatoriske afleveringskrav, herunder evaluering, arkitekturdiagram og rapport.
+
+Uafhængig validering og Docker-isolation har førsteprioritet blandt Advanced-elementerne, så længe de ikke forsinker et afleveringsklart Basic B. GitHub Actions CI, AI Reviewer, sammenligningen af LLM Chain og AI Agent samt særskilt automatisering af målinger må vente, til de obligatoriske leverancer er færdige. Det frigør tid til afprøvning og dokumentation og begrænser unødvendige funktioner, afhængigheder og arkitektonisk kompleksitet.
+
 ## Åbne spørgsmål
 
 - **Godkendelsens grænse:** GitHub-hændelsen identificerer en konto. Et kald med ejerens personlige token kan fremstå som samme bruger. Kontrollen alene beviser ikke, at et menneske fysisk satte labelen.
-- **Basic B:** Fastlæg sikkerhedskonfigurationen for den automatiserede agent, herunder separat arbejdsmappe og begrænset konfiguration uden personlige credentials. Afklar runnerens API-kontrakt og nødvendige rettigheder. Undersøg også binding af n8n-porten til localhost.
-- **Øvrige åbne valg:** Codex-autentificering i en container, testkommandoer, endelig bedømmelsesrubrik, præcist afleveringstidspunkt og faktisk tidsbudget. Port 3001 og backlog er fortsat forslag. Grundstrukturen er oprettet og kan udbygges efter behov.
+- **Basic B:** Fastlæg sikkerhedskonfigurationen for den automatiserede agent, herunder separat arbejdsmappe og begrænset konfiguration uden personlige credentials. Fastlæg de konkrete rettigheder til runnerens Git-operationer og n8ns PR-oprettelse. Undersøg også binding af n8n-porten til localhost.
+- **Øvrige åbne valg:** Codex-autentificering i en container, testkommandoer, endelig bedømmelsesrubrik, præcist afleveringstidspunkt og faktisk tidsbudget. Backloggen er fortsat foreløbig. Grundstrukturen er oprettet og kan udbygges efter behov.
 
 Registrér fremtidige beslutninger med dato, alternativer, begrundelse, konsekvenser og evidens.
