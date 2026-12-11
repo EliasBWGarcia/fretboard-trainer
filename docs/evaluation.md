@@ -236,6 +236,13 @@ M2.2 blev funktionelt verificeret for én runnerproces i mock-tilstand.
 Elias kørte 19/19 runner-tests før den sidste rettelse. På slutversionen rapporterede Codex 20/20 runner-tests og 96/96 applikationstests. Proceskontrollen er macOS-specifik. En efterkommer, som forlader træet før første observation, kan undslippe. Smoke-testene indgår alene som funktionel verifikation. Opgavetallet er 2/5.
 
 
+## M2.4 – live-verifikation af Git-integration
+
+Den godkendte smoke-test på [issue #12](https://github.com/EliasBWGarcia/fretboard-trainer/issues/12#issuecomment-7618530268) brugte specifikationsrevision 1. Kørsel `af6c2912-18f9-4d70-b602-2a282ed5bb16` endte `finished/done`. GitHub-autentificering via `RUNNER_GITHUB_TOKEN` og `GIT_ASKPASS` lykkedes. ChatGPT kontrollerede uafhængigt branchens tip, commit-SHA, forælder, filændring og indhold på GitHub. `issue-12` pegede på `7b13a676e28bbef2d2fd81867f871004318ca253`, som alene tilføjede `fretboard-trainer/git-smoke.md`. [GitHub-commit](https://github.com/EliasBWGarcia/fretboard-trainer/commit/7b13a676e28bbef2d2fd81867f871004318ca253)
+
+Codex rapporterede 23/23 runner-tests og 96/96 applikationstests. Applikationstestene blev kørt før autentificeringsændringen. Agenten kunne ikke køre `git status`, fordi Git-metadata ligger uden for kildearbejdsområdet. Smoke-testen tæller alene som integrationsverifikation. Opgavetallet er fortsat 2/5.
+
+
 ## Evaluering af reelle eksamensopgaver
 
 To af mindst fem krævede implementeringsopgaver er merget. Test-issues #1–#4 indgår hverken i loggen eller i succesraten. Gem issue-/PR-link, commit, n8n-kørsels-ID, loguddrag og screenshots uden hemmeligheder.

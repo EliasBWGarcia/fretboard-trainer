@@ -95,10 +95,16 @@ Uafhængig validering og Docker-isolation har førsteprioritet blandt Advanced-e
 
 Codex bruger et dedikeret login og en separat arbejdsmappe. Runneren kontrollerer CLI’ens system-skills ved genstart og giver læseadgang til den afprøvede Homebrew-værktøjskæde. Ved timeout identificerer macOS-hjælperen observerede efterkommere på tværs af procesgrupper via systemets Python og libproc. PID-versionen beskytter mod genbrug af PID. Runneren holder pladsen indtil bekræftet ophør og lagret resultat. Uafklaret ophør kræver manuel kontrol.
 
+## M2.4 – Git-integration
+
+Runneren ejer Git-operationerne. Hvert issue har et vedvarende kildeområde under `RUNNER_WORKSPACE` og separat Git-metadata under `RUNNER_DATA_DIR`. Det bevarer Codex’ arbejdsområde uden `.git`. Under live-testen kunne agenten derfor ikke bruge `git status`. Git bruger HTTPS og `GIT_ASKPASS` med `RUNNER_GITHUB_TOKEN` fra den lokale, Git-ignorerede `.env`. Tokenet tilføjes miljøet for Git fetch og push. Codex får sit eget begrænsede miljø.
+
+Ufærdige ændringer bliver i issue-arbejdsområdet. Divergerende historik og tvetydige pushes kræver manuel kontrol. Publicering er begrænset til understøttede tekstfiler under `fretboard-trainer/`, og kontrollen for credentials er heuristisk.
+
 ## Åbne spørgsmål
 
 - **Godkendelsens grænse:** GitHub-hændelsen identificerer en konto. Et kald med ejerens personlige token kan fremstå som samme bruger. Kontrollen alene beviser ikke, at et menneske fysisk satte labelen.
-- **Basic B:** Fastlæg de konkrete rettigheder til runnerens Git-operationer og n8ns PR-oprettelse. Undersøg også binding af n8n-porten til localhost.
+- **Basic B:** Fastlæg de konkrete rettigheder til n8ns PR-oprettelse. Undersøg også binding af n8n-porten til localhost.
 - **Øvrige åbne valg:** Codex-autentificering i en container, testkommandoer, endelig bedømmelsesrubrik, præcist afleveringstidspunkt og faktisk tidsbudget. Backloggen er fortsat foreløbig. Grundstrukturen er oprettet og kan udbygges efter behov.
 
 Registrér fremtidige beslutninger med dato, alternativer, begrundelse, konsekvenser og evidens.

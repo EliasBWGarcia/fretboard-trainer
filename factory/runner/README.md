@@ -1,6 +1,6 @@
 # Express-runner til Basic B
 
-Runneren modtager Start Task-overdragelsen med et ekstra `requestId`. M2.2 indførte lokal mock-eksekvering. M2.3 tilføjer en eksplicit `codex`-tilstand til en separat testarbejdsmappe. Elias verificerede genstart, timeout og efterfølgende kørsel den 11. december 2026. n8n har fortsat ansvaret for godkendelse, issue-labels og det senere PR-forløb. Git-operationer og n8n-integration er fortsat planlagt.
+Runneren modtager Start Task-overdragelsen med et ekstra `requestId`. M2.2 indførte lokal mock-eksekvering. M2.3 tilføjer en eksplicit `codex`-tilstand til en separat testarbejdsmappe. Elias verificerede genstart, timeout og efterfølgende kørsel den 11. december 2026. n8n har fortsat ansvaret for godkendelse, issue-labels og det senere PR-forløb. M2.4 publicerer issue-branches. n8n-integration følger i M2.5.
 
 ## Lokal start
 
@@ -261,3 +261,77 @@ JS
 ```
 
 Ved en senere timeoutprøve i det eksisterende miljø køres funktionsdefinitionerne i trin 2 og dernæst start- og testblokkene i trin 3 direkte i samme zsh-session.
+
+## M2.4 – Git på issue-branchen
+
+Med `RUNNER_GIT_MODE=issue` og `RUNNER_EXECUTION_MODE=codex` bruger runneren
+`$RUNNER_WORKSPACE/issue-N` til kildekode og `$RUNNER_DATA_DIR/issue-N` til
+Git-metadata. GitHub-repository og basebranch er fastlagt i runneren. Begge
+rodmapper skal være dedikerede, uden for udviklingsrepoet og adskilt fra
+Codex-hjemmet. Standardværdien `disabled` bevarer M2.3-forløbet.
+
+Runneren bruger HTTPS og `GIT_ASKPASS`. Opret en fine-grained GitHub-token
+til `EliasBWGarcia/fretboard-trainer` med **Contents: Read and write**.
+Åbn projektets Git-ignorerede `.env` lokalt og tilføj eller opdatér
+`RUNNER_GITHUB_TOKEN`.
+
+```sh
+cd /Users/eliasgarcia/AI-Eksamen/fretboard-trainer
+git check-ignore -v .env
+(umask 077; touch .env)
+chmod 600 .env
+nano .env
+```
+
+Tilføj denne linje i editoren med din egen tokenværdi.
+
+```dotenv
+RUNNER_GITHUB_TOKEN=indsæt_din_token_her
+```
+
+**Én manuel smoke-test.** Brug et ejer-godkendt testissue til denne ændring og
+en ledig port. Kør i zsh med den tidligere M2.3-runner stoppet. Brug det
+eksisterende dedikerede login og lager. Afbryd ved fejl i opstart eller health.
+
+```sh
+cd /Users/eliasgarcia/AI-Eksamen/fretboard-trainer/factory/runner
+trial=/private/tmp/factory-m23.d0NxmZwT
+export RUNNER_DATA_DIR="$trial/runs" RUNNER_WORKSPACE="$trial/work" RUNNER_CODEX_HOME="$trial/auth"
+export RUNNER_CODEX_BIN=/opt/homebrew/bin/codex RUNNER_EXECUTION_MODE=codex RUNNER_GIT_MODE=issue
+export RUNNER_HOST=127.0.0.1 RUNNER_PORT=3001 RUNNER_TIMEOUT_MS=1800000
+export RUNNER_API_TOKEN="$(openssl rand -hex 32)"
+unset RUNNER_GITHUB_TOKEN
+node --env-file=../../.env src/server.js & runner_pid=$!
+```
+
+```sh
+base=http://127.0.0.1:3001
+curl -fsS "$base/health"
+read 'issue?Approved smoke issue number: '
+read 'comment?Approved specification comment ID: '
+auth="Authorization: Bearer $RUNNER_API_TOKEN"
+payload=$(node -e 'const [n,c]=process.argv.slice(1).map(Number); console.log(JSON.stringify({requestId:crypto.randomUUID(),issueNumber:n,issueTitle:"Git integration smoke",issueUrl:"https://github.com/EliasBWGarcia/fretboard-trainer/issues/"+n,branchName:"issue-"+n,specificationRevision:1,specificationCommentId:c,specification:"Create fretboard-trainer/git-smoke.md with one sentence identifying this approved Git smoke test."}))' "$issue" "$comment")
+id=$(curl -fsS -H "$auth" --json "$payload" "$base/runs" | node -pe 'JSON.parse(require("fs").readFileSync(0)).runId')
+while reply=$(curl -fsS -H "$auth" "$base/runs/$id"); do
+  [[ $(node -p 'JSON.parse(process.argv[1]).status' "$reply") == finished ]] && break
+  sleep 1
+done
+printf '%s\n' "$reply"
+remote_sha=$(git ls-remote https://github.com/EliasBWGarcia/fretboard-trainer.git "refs/heads/issue-$issue" | awk '{print $1}')
+node -e 'const [r,n,sha]=process.argv.slice(1);const x=JSON.parse(r).result;if(x.type!=="done"||x.branchName!=="issue-"+n||!sha||x.commitSha!==sha)process.exit(1); console.log("Published",x.branchName,sha)' "$reply" "$issue" "$remote_sha"
+kill -TERM "$runner_pid" && wait "$runner_pid"
+```
+
+Ved `question` eller `stuck` bliver filer liggende lokalt. Brug samme issue og nyt
+requestId med den opdaterede specifikation ved genoptagelse. Rene lokale branches
+kan fremrykkes til den eksisterende remote-branch. Divergens eller lokale ændringer
+samtidig med remote-opdatering kræver gennemgang. Ved fejl omkring commit/push
+blokerer filen `inspect-before-resume` i issue-metadataene. Stop runneren og
+sammenhold lokalt HEAD, status og remote-ref før manuel afklaring. En afbrudt
+push kan allerede være modtaget. Først efter afklaring fjernes markøren manuelt.
+
+Kun ændrede tekstfiler af understøttede applikationstyper under
+`fretboard-trainer/` kan publiceres. Kendte credentialmønstre, links og
+uventede ændringer giver stop. Indholdskontrollen er heuristisk. Klargør
+eventuelle npm-afhængigheder uden for agenten. Smoke-testen tæller ikke som
+en af de fem udviklingsopgaver.

@@ -1,5 +1,5 @@
 # Software Factory – projektplan
-Status pr. 11. december 2026. Basic A og M2.3 er verificeret. Basic B-runneren har gennemført reel Codex-eksekvering, genstart og timeout med proceskontrol. Næste trin er Git-integration. To af fem reelle udviklingsopgaver er merget.
+Status pr. 11. december 2026. Basic A og M2.4 er verificeret. Basic B-runneren har gennemført en reel Codex-kørsel og publiceret en issue-branch på GitHub. Næste milepæl er M2.5 – n8n-integration. To af fem reelle udviklingsopgaver er merget.
 Aflevering: 18. december 2026 (oplyst af Elias); internt mål 17. december. Det oprindelige arbejdsgrundlag var 5–6 timer pr. dag inklusive weekend. Ved den reviderede planbeslutning var budgettet ca. 3 timer pr. dag og 25–30 timers resterende arbejdstid. Tallene beskriver den daværende kapacitet.
 
 ## Formål og scope
@@ -73,7 +73,7 @@ Metrics er en valgfri udvidelse. Vi indsamler evalueringsdata løbende fra de fa
 
 ### Revideret prioritering den 10. december 2026
 
-Efter M2.3 er første mål et komplet og stabilt Basic B-forløb, som Elias kan demonstrere fra godkendt issue til PR og menneskelig QA. Gennemfør mindst fem reelle udviklingsopgaver med tilhørende issues og PR’er. Prioritér alle obligatoriske eksamensleverancer, og afsæt tid til evaluering, arkitekturdiagram og rapport sideløbende med implementeringen.
+Efter M2.4 er første mål et komplet og stabilt Basic B-forløb, som Elias kan demonstrere fra godkendt issue til PR og menneskelig QA. Gennemfør mindst fem reelle udviklingsopgaver med tilhørende issues og PR’er. Prioritér alle obligatoriske eksamensleverancer, og afsæt tid til evaluering, arkitekturdiagram og rapport sideløbende med implementeringen.
 
 Uafhængig validering og Docker-isolation er fortsat de foretrukne Advanced-elementer. De må kun tage tid, hvis Basic B stadig kan gøres afleveringsklart til tiden. GitHub Actions CI, AI Reviewer, sammenligningen af LLM Chain og AI Agent samt særskilt automatisering af målinger udskydes, indtil alle obligatoriske leverancer er færdige. Registrér fortsat faktiske testresultater undervejs. Begræns nye funktioner, afhængigheder og arkitekturlag til det, de prioriterede leverancer kræver.
 

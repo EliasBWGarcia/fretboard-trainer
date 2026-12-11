@@ -1,3 +1,4 @@
+import { createGitExecutor } from './gitExecutor.js';
 import { createCodexExecutor, TerminationUnconfirmed } from './codexExecutor.js';
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
@@ -28,7 +29,8 @@ export class RunService {
     this.stopping = false;
     this.reviewRequired = false;
     this.timeoutMs = config.timeoutMs;
-    this.execute = execute ?? (this.real ? createCodexExecutor(config) : mockExecutor);
+    this.git = this.real && config.gitMode === 'issue';
+    this.execute = this.git ? createGitExecutor(config, execute) : execute ?? (this.real ? createCodexExecutor(config) : mockExecutor);
     this.activeId = null;
     this.storageFailed = false;
     for (const run of store.byId.values()) {
@@ -101,6 +103,7 @@ export class RunService {
         throw new Error('Invalid executor result');
       }
       result = { type: output.type, summary: output.summary };
+      if (this.git && output.type === 'done') Object.assign(result, {branchName: output.branchName, commitSha: output.commitSha});
     } catch (error) {
       let summary = 'Execution failed.';
       if (controller.signal.aborted) summary = this.stopping ? 'Runner shut down.' : 'Execution timed out.';

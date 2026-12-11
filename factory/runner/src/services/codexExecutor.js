@@ -13,7 +13,7 @@ const template = readFileSync(new URL('../../../prompts/coding-agent-prompt.md',
 const disabled = ['apps', 'plugins', 'remote_plugin', 'hooks', 'computer_use', 'browser_use',
   'browser_use_external', 'in_app_browser', 'multi_agent', 'skill_mcp_dependency_install', 'shell_snapshot'];
 export function runnerPolicy(config, bin) {
-  const access = new Map([dirname(config.workspace), config.home, config.dataDir].map(path => [path, 'none']));
+  const access = new Map([dirname(config.workspaceRoot ?? config.workspace), dirname(config.workspace), config.home, config.dataDir].map(path => [path, 'none']));
   if (bin) for (const path of [...toolchainFiles, bin]) access.set(path, 'read');
   const paths = [...access].map(([path, mode]) => JSON.stringify(path) + '=' + JSON.stringify(mode)).join(',');
   return ['--no-daemon', ...disabled.flatMap(name => ['--disable', name]),
@@ -60,14 +60,14 @@ const processHelper = fileURLToPath(new URL('./darwin_process.py', import.meta.u
 const runHelper = promisify(execFile);
 
 // Pin the child before yielding back to libuv, which can reap it on exit.
-function pinChild(pid) {
+export function pinChild(pid) {
   const result = spawnSync('/usr/bin/python3', ['-I', processHelper, 'pin', String(pid)], {
     encoding: 'utf8', timeout: 2000,
   });
   return result.status === 0 && /^\d+$/.test(result.stdout.trim()) ? result.stdout.trim() : null;
 }
 
-async function confirmExit(child, identity, cancelled) {
+export async function confirmExit(child, identity, cancelled) {
   try {
     if (cancelled || (child.exitCode === null && child.signalCode === null)) {
       if (!identity) throw new TerminationUnconfirmed();

@@ -42,7 +42,16 @@ function codexPaths(env, dataDir) {
     }
   }
   if (overlaps(workspace, home)) throw new CodexHomeError();
-  return { workspace, home, executable };
+  const gitMode = env.RUNNER_GIT_MODE ?? 'disabled';
+  if (!['disabled', 'issue'].includes(gitMode)) throw new Error('Invalid RUNNER_GIT_MODE');
+  if (gitMode === 'issue' && [repo, ...personal].some(dir => overlaps(storage, (existsSync(dir) ? realpathSync(dir) : resolve(dir))))) {
+    throw new Error('Git mode requires dedicated external storage');
+  }
+  const githubToken = env.RUNNER_GITHUB_TOKEN;
+  if (gitMode === 'issue' && (!githubToken || /\s/.test(githubToken))) {
+    throw new Error('RUNNER_GITHUB_TOKEN must be set for Git issue mode');
+  }
+  return { workspace, home, executable, gitMode, ...(gitMode === 'issue' ? { githubToken } : {}) };
 }
 
 function positiveInteger(value, name, maximum) {

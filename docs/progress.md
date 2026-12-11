@@ -29,4 +29,6 @@
 
 **M2.1 er besluttet. M2.2 er funktionelt verificeret i mock-tilstand.** Elias afprøvede HTTP-kontrakten, reservation af én kørsel, idempotens, persistens, genopretning efter SIGKILL og timeout. En forespørgsel fra den faktiske n8n-container nåede health-endpointet på MacBook’en. Alle 13 automatiserede tests bestod både hos Elias og ved reviewet. Se [beslutningerne](decisions.md#m21--arkitektur-for-basic-b) og [testprotokollen](evaluation.md#m22--express-runner-foundation).
 
-**M2.3 er afsluttet.** Elias verificerede reel Codex-eksekvering, genstart med bevaret historik, processtop ved timeout og en ny gennemført opgave. Næste trin er Git-integration. Status er fortsat **2/5** reelle udviklingsopgaver (#5 og #6). Smoke-testene er registreret særskilt i [evalueringen](evaluation.md#m23--live-verifikation).
+**M2.3 er afsluttet.** Elias verificerede reel Codex-eksekvering, genstart med bevaret historik, processtop ved timeout og en ny gennemført opgave. Status er fortsat **2/5** reelle udviklingsopgaver (#5 og #6). Smoke-testene er registreret særskilt i [evalueringen](evaluation.md#m23--live-verifikation).
+
+**M2.4 er afsluttet.** Runneren implementerede smoke-testen på #12 og publicerede `issue-12` med GitHub-token fra det lokale miljø. Smoke-testen indgår særskilt i evalueringen. Opgavetallet er fortsat **2/5**. Næste milepæl er **M2.5 – n8n-integration**. [Live-verifikation](evaluation.md#m24--live-verifikation-af-git-integration)
