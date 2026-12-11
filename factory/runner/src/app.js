@@ -17,5 +17,6 @@ export function createApp(config, execute) {
     }
     res.status(500).json({ error: 'Internal runner error' });
   });
+  app.locals.shutdown = () => service.shutdown();
   return app;
 }

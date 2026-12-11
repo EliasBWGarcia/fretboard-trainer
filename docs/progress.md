@@ -1,4 +1,4 @@
-# Projektstatus – 10. december 2026
+# Projektstatus – 11. december 2026
 
 **M0: Den tekniske opsætning er verificeret.** Milepælen afventer gennemgang af dokumentationen og opdatering af den private rapport. **Basic A (M1.1–M1.8) har bestået den tekniske end-to-end-test.** Fem udviklingsopgaver (#5–#9) har fået en specifikation. To af de mindst fem krævede implementeringsopgaver er merget: #6 via PR #10 og #5 via PR #11.
 
@@ -25,8 +25,8 @@
 
 **Versionsforskellen er løst.** Efter publiceringen bekræftede MCP, at både den gemte og den publicerede definition indeholder forbindelsen fra subworkflow-triggeren til JWT-noden. Eksporten matcher begge. Funktionaliteten er manuelt testet. M1.3-kontrollen var manuel. I M1.4 observerede Elias efterfølgende en planlagt kørsel for issue #8. Se [evalueringsloggen](evaluation.md#m13-github-app-og-autentificering-8-december-2026).
 
-## M2 Basic B – 10. december 2026
+## M2 Basic B – 11. december 2026
 
-**M2.1 er besluttet. M2.2 er funktionelt verificeret i mock-tilstand og afventer commit efter accepteret review.** Elias afprøvede HTTP-kontrakten, reservation af én kørsel, idempotens, persistens, genopretning efter SIGKILL og timeout. En forespørgsel fra den faktiske n8n-container nåede health-endpointet på MacBook’en. Alle 13 automatiserede tests bestod både hos Elias og ved reviewet. Se [beslutningerne](decisions.md#m21--arkitektur-for-basic-b) og [testprotokollen](evaluation.md#m22--express-runner-foundation).
+**M2.1 er besluttet. M2.2 er funktionelt verificeret i mock-tilstand.** Elias afprøvede HTTP-kontrakten, reservation af én kørsel, idempotens, persistens, genopretning efter SIGKILL og timeout. En forespørgsel fra den faktiske n8n-container nåede health-endpointet på MacBook’en. Alle 13 automatiserede tests bestod både hos Elias og ved reviewet. Se [beslutningerne](decisions.md#m21--arkitektur-for-basic-b) og [testprotokollen](evaluation.md#m22--express-runner-foundation).
 
-Basic B som helhed er fortsat under udvikling. Runneren mangler reel Codex-eksekvering og Git-operationer, og der er endnu ingen n8n-workflows til at starte kørsler og hente resultater. Agentisolation og automatiseret uafhængig validering udestår. De simulerede kørsler indgår ikke i opgaveloggen. To af mindst fem krævede kodeopgaver er merget.
+**M2.3 er afsluttet.** Elias verificerede reel Codex-eksekvering, genstart med bevaret historik, processtop ved timeout og en ny gennemført opgave. Næste trin er Git-integration. Status er fortsat **2/5** reelle udviklingsopgaver (#5 og #6). Smoke-testene er registreret særskilt i [evalueringen](evaluation.md#m23--live-verifikation).

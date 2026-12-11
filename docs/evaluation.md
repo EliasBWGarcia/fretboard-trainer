@@ -222,7 +222,19 @@ Inputkontrollen afviser ekstra felter, tomme strenge, ugyldige numre og uoverens
 - **Driftssignaler og vækst.** Health viser valgt eksekveringstilstand. Ved en fejl i slutlagringen kan health stadig svare 200, selv om nye kørsler får 503. Alle gemte kørsler indlæses i hukommelsen ved opstart. Der er ingen automatisk sletning af ældre poster.
 - **Dokumentation og privatliv.** Billederne 32–45 er gennemgået visuelt. Nr. 42 viser det syntetiske lokale testtoken. Terminalprompterne viser lokalt bruger- og maskinnavn, og nr. 38 viser også en midlertidig sti. Der blev ikke fundet synlige produktionscredentials.
 
-M2.2 er funktionelt verificeret for én runnerproces i mock-tilstand og afventer commit efter accepteret review. Reel Codex-eksekvering, automatiseret Git, n8n-workflowintegration og sikkerhedsisolation af agenten er fortsat planlagt.
+M2.2 blev funktionelt verificeret for én runnerproces i mock-tilstand.
+
+## M2.3 – live-verifikation
+
+| Forsøg | Varighed | Observeret resultat |
+|---|---:|---|
+| Første Codex-kørsel | 29,861 s | `finished/done`. Elias kørte den genererede funktion og fik `hello OK`. Genstart med samme lager og Codex-hjem bevarede resultat og tidsstempler. |
+| Første timeout | 60,087 s | `stuck` med ubekræftet processtop. Elias kvitterede efter manuel kontrol og bevarede den oprindelige fejl og tidsstemplerne. |
+| Endelig timeout · `42085e49-b813-4359-91af-d7380a9bb3b8` | 60,224 s | `finished/stuck`, `Execution timed out.` De observerede processer og grupper ophørte. Ingen operatørkontrol krævet. |
+| Efterfølgende kørsel · `4a72bbc8-6b19-4834-8d98-7fc725becbda` | 10,418 s | `finished/done` i samme miljø. |
+
+Elias kørte 19/19 runner-tests før den sidste rettelse. På slutversionen rapporterede Codex 20/20 runner-tests og 96/96 applikationstests. Proceskontrollen er macOS-specifik. En efterkommer, som forlader træet før første observation, kan undslippe. Smoke-testene indgår alene som funktionel verifikation. Opgavetallet er 2/5.
+
 
 ## Evaluering af reelle eksamensopgaver
 

@@ -91,10 +91,14 @@ Elias og ChatGPT reviderede prioriteringen fra D24. Den resterende tid skal før
 
 Uafhængig validering og Docker-isolation har førsteprioritet blandt Advanced-elementerne, så længe de ikke forsinker et afleveringsklart Basic B. GitHub Actions CI, AI Reviewer, sammenligningen af LLM Chain og AI Agent samt særskilt automatisering af målinger må vente, til de obligatoriske leverancer er færdige. Det frigør tid til afprøvning og dokumentation og begrænser unødvendige funktioner, afhængigheder og arkitektonisk kompleksitet.
 
+## M2.3 – lokal eksekvering på macOS, 11. december 2026
+
+Codex bruger et dedikeret login og en separat arbejdsmappe. Runneren kontrollerer CLI’ens system-skills ved genstart og giver læseadgang til den afprøvede Homebrew-værktøjskæde. Ved timeout identificerer macOS-hjælperen observerede efterkommere på tværs af procesgrupper via systemets Python og libproc. PID-versionen beskytter mod genbrug af PID. Runneren holder pladsen indtil bekræftet ophør og lagret resultat. Uafklaret ophør kræver manuel kontrol.
+
 ## Åbne spørgsmål
 
 - **Godkendelsens grænse:** GitHub-hændelsen identificerer en konto. Et kald med ejerens personlige token kan fremstå som samme bruger. Kontrollen alene beviser ikke, at et menneske fysisk satte labelen.
-- **Basic B:** Fastlæg sikkerhedskonfigurationen for den automatiserede agent, herunder separat arbejdsmappe og begrænset konfiguration uden personlige credentials. Fastlæg de konkrete rettigheder til runnerens Git-operationer og n8ns PR-oprettelse. Undersøg også binding af n8n-porten til localhost.
+- **Basic B:** Fastlæg de konkrete rettigheder til runnerens Git-operationer og n8ns PR-oprettelse. Undersøg også binding af n8n-porten til localhost.
 - **Øvrige åbne valg:** Codex-autentificering i en container, testkommandoer, endelig bedømmelsesrubrik, præcist afleveringstidspunkt og faktisk tidsbudget. Backloggen er fortsat foreløbig. Grundstrukturen er oprettet og kan udbygges efter behov.
 
 Registrér fremtidige beslutninger med dato, alternativer, begrundelse, konsekvenser og evidens.

@@ -1,5 +1,5 @@
 # Software Factory – projektplan
-Status pr. 10. december 2026: Basic A har bestået sin tekniske end-to-end-test. To af mindst fem implementeringsopgaver er merget. I Basic B er M2.1 besluttet, og M2.2 er funktionelt verificeret med en simuleret eksekvering. Reviewfundene er accepteret for prototypen med én runnerproces pr. datamappe. M2.2 afventer commit.
+Status pr. 11. december 2026. Basic A og M2.3 er verificeret. Basic B-runneren har gennemført reel Codex-eksekvering, genstart og timeout med proceskontrol. Næste trin er Git-integration. To af fem reelle udviklingsopgaver er merget.
 Aflevering: 18. december 2026 (oplyst af Elias); internt mål 17. december. Det oprindelige arbejdsgrundlag var 5–6 timer pr. dag inklusive weekend. Ved den reviderede planbeslutning var budgettet ca. 3 timer pr. dag og 25–30 timers resterende arbejdstid. Tallene beskriver den daværende kapacitet.
 
 ## Formål og scope
@@ -53,7 +53,7 @@ Ideas → Refining → Ready for approval → Approved → Building → Your QA 
 - M0: repo, labels, credentials, miljø, dokumenter. Test GitHub-adgang og n8n. Ingen secrets i Git.
 - M1 Basic A: tre workflows (refine inkl. kommentar-loop, start, PR tracking), egen template og prompt; manuelt Codex på issue-N; vis komplet flow til menneskelig QA og Done.
 - M2 Basic B: runner HTTP API, start/collect-result workflows, branch og Git push, structured done/question/stuck, spørgsmål via issue og genoptagelse på samme branch, timeout 30 min, én aktiv opgave, kun ejerens issues. Test succes, spørgsmål, fejl og samtidige requests; ingen auto-merge.
-  - **Acceptkriterium for M2.3 ved timeout:** Runneren skal afslutte den reelle Codex-proces og dens relevante underprocesser, før den frigiver pladsen til næste kørsel. En integrationstest skal udløse timeout under reel eksekvering og kontrollere i operativsystemet, at processerne er afsluttet inden frigivelsen. Sluttilstanden `finished/stuck` alene opfylder ikke kriteriet.
+  - **M2.3 ved timeout (opfyldt 11. december).** Runneren skal afslutte den reelle Codex-proces og dens relevante underprocesser, før den frigiver pladsen til næste kørsel. En integrationstest skal udløse timeout under reel eksekvering og kontrollere i operativsystemet, at processerne er afsluttet inden frigivelsen. Sluttilstanden `finished/stuck` alene opfylder ikke kriteriet.
 - M3 Advanced: runner verificerer faktisk diff og kører tests selv; ingen ændring eller fejl → Stuck; eksisterende tests eller .github/ ændret → Flagged med advarsel. GitHub Actions på PR: npm ci, Vitest, Vite build, relevante runner-tests; beskyt main hvor muligt. Beskyt valideringskode mod manipulation, kør ukendt kode med begrænsede rettigheder.
 - M4 Advanced: AI Reviewer i separat n8n-workflow; læs spec, diff, kode og testresultater med read-only tools; strukturerede findings med fil/evidens; workflow poster rådgivende kommentar. Elias accepterer/afviser feedback; ingen write/approve/merge tools hos agenten. Brug anden model end coding agent hvis muligt.
 - M5 Advanced: sammenlign LLM Chain med AI Agent med repository-tools. Samme model hvis muligt, samme issue, repo-revision, rubric og template; registrér forskelle i kontekst, tid, kvalitet, tokenforbrug og menneskelig rettelse. Ikke automatisk erstatte baseline.
@@ -73,7 +73,7 @@ Metrics er en valgfri udvidelse. Vi indsamler evalueringsdata løbende fra de fa
 
 ### Revideret prioritering den 10. december 2026
 
-Efter M2.2 er første mål et komplet og stabilt Basic B-forløb, som Elias kan demonstrere fra godkendt issue til PR og menneskelig QA. Gennemfør mindst fem reelle udviklingsopgaver med tilhørende issues og PR’er. Prioritér alle obligatoriske eksamensleverancer, og afsæt tid til evaluering, arkitekturdiagram og rapport sideløbende med implementeringen.
+Efter M2.3 er første mål et komplet og stabilt Basic B-forløb, som Elias kan demonstrere fra godkendt issue til PR og menneskelig QA. Gennemfør mindst fem reelle udviklingsopgaver med tilhørende issues og PR’er. Prioritér alle obligatoriske eksamensleverancer, og afsæt tid til evaluering, arkitekturdiagram og rapport sideløbende med implementeringen.
 
 Uafhængig validering og Docker-isolation er fortsat de foretrukne Advanced-elementer. De må kun tage tid, hvis Basic B stadig kan gøres afleveringsklart til tiden. GitHub Actions CI, AI Reviewer, sammenligningen af LLM Chain og AI Agent samt særskilt automatisering af målinger udskydes, indtil alle obligatoriske leverancer er færdige. Registrér fortsat faktiske testresultater undervejs. Begræns nye funktioner, afhængigheder og arkitekturlag til det, de prioriterede leverancer kræver.
 
