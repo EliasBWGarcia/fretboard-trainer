@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import './Fretboard.css';
+import { validatePosition } from './validatePosition.js';
 
 const strings = ['High E', 'B', 'G', 'D', 'A', 'Low E'];
 const frets = Array.from({ length: 13 }, (_, fret) => fret);
@@ -38,6 +39,8 @@ export function Fretboard({ targetNoteIndex } = {}) {
           {frets.map(fret => {
             const position = index * frets.length + fret;
             const selected = selectedPositions.has(position);
+            const correct = selected && validatePosition(index + 1, fret, targetNoteIndex);
+            const feedback = correct ? 'Correct' : 'Incorrect';
             return (
               <span
                 key={fret}
@@ -50,9 +53,14 @@ export function Fretboard({ targetNoteIndex } = {}) {
                   type="button"
                   aria-label={`${name} string, fret ${fret}`}
                   aria-pressed={selected}
+                  aria-description={selected ? feedback : undefined}
                   onClick={() => togglePosition(position)}
                 >
-                  {selected && <span className="selection-marker" aria-hidden="true" />}
+                  {selected && (
+                    <span className={`selection-marker ${feedback.toLowerCase()}`} aria-hidden="true">
+                      {correct ? '✓' : '×'}
+                    </span>
+                  )}
                 </button>
               </span>
             );

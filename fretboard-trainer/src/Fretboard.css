@@ -59,8 +59,20 @@
 }
 
 .selection-marker {
+  display: grid;
+  place-items: center;
   width: min(1.25rem, 80%);
   aspect-ratio: 1;
   border-radius: 50%;
-  background: #e4d7bf;
+  color: #fff;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.selection-marker.correct {
+  background: #166534;
+}
+
+.selection-marker.incorrect {
+  background: #b91c1c;
 }
