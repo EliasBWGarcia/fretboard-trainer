@@ -31,4 +31,6 @@
 
 **M2.3 er afsluttet.** Elias verificerede reel Codex-eksekvering, genstart med bevaret historik, processtop ved timeout og en ny gennemført opgave. Status er fortsat **2/5** reelle udviklingsopgaver (#5 og #6). Smoke-testene er registreret særskilt i [evalueringen](evaluation.md#m23--live-verifikation).
 
-**M2.4 er afsluttet.** Runneren implementerede smoke-testen på #12 og publicerede `issue-12` med GitHub-token fra det lokale miljø. Smoke-testen indgår særskilt i evalueringen. Opgavetallet er fortsat **2/5**. Næste milepæl er **M2.5 – n8n-integration**. [Live-verifikation](evaluation.md#m24--live-verifikation-af-git-integration)
+**M2.4 er afsluttet.** Runneren implementerede smoke-testen på #12 og publicerede `issue-12` med GitHub-token fra det lokale miljø. Smoke-testen indgår særskilt i evalueringen. Opgavetallet er fortsat **2/5**. Næste trin var n8n-integrationen. [Live-verifikation](evaluation.md#m24--live-verifikation-af-git-integration)
+
+**11. december 2026 · M2.5 og Basic B er afsluttet.** Elias har merget fem udviklingsopgaver, og #5–#9 har alle Done. #7 krævede manuel PR-genopretning, mens #8 og #9 fik PR automatisk. Spørgsmål/genoptagelse og Stuck blev afprøvet separat. [Evaluering og evidens](evaluation.md#m25--basic-b) · [Driftsvejledning](../factory/n8n/workflows/m2-basic-b/README.md)

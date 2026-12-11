@@ -243,15 +243,44 @@ Den godkendte smoke-test på [issue #12](https://github.com/EliasBWGarcia/fretbo
 Codex rapporterede 23/23 runner-tests og 96/96 applikationstests. Applikationstestene blev kørt før autentificeringsændringen. Agenten kunne ikke køre `git status`, fordi Git-metadata ligger uden for kildearbejdsområdet. Smoke-testen tæller alene som integrationsverifikation. Opgavetallet er fortsat 2/5.
 
 
+## M2.5 – Basic B
+
+Den 11. december 2026 stoppede #7 ved PR-oprettelsen med `Resource not accessible by integration`. Runneren havde allerede pushet `4c8d4ea3d101f5405c5567d7e5605352c4f22e42`. Efter godkendelse af GitHub App-installationens PR-skriverettighed genbrugte Elias committen til PR #13 uden endnu en agentkørsel. #8 og #9 gennemførte det automatiske Basic B-forløb frem til PR. Agenten kunne ikke køre Vitest i sit begrænsede miljø på disse tre opgaver, da afhængighederne manglede. Testtallene i opgaveloggen kommer fra Elias’ separate QA.
+
+**Spørgsmål og genoptagelse.** På #16 returnerede kørsel `3192d278-00d1-4242-8c5f-ac19fa9fc025` et spørgsmål. n8n kommenterede og satte Waiting for you. Ved næste manuelle workflowkørsel godkendte n8n ejerens kørselsspecifikke svar og satte Approved. En efterfølgende kørsel genoptog opgaven og oprettede PR #17 automatisk. Den eneste ændring var `fretboard-trainer/question-smoke.md` med præcis `BASIC-B-RESUME-VERIFIED` uden afsluttende linjeskift. PR’en blev lukket uden merge.
+
+**Stuck.** På #18 returnerede kørsel `3ab14ac6-4e54-4827-a374-b33973e77804` teksten “Controlled failure for Basic B integration testing.” n8n kommenterede og satte Stuck. Der blev ikke oprettet en PR. Begge integrationstests er udeladt fra udviklingsopgavernes antal.
+
+**Planlagt polling.** Start Task kørte kl. 16:33:26 og 16:38:26 lokal tid på henholdsvis 2,667 og 2,04 s. PR Tracking kørte kl. 16:43:35 på 2,228 s. Disse målinger dokumenterer planlagt aktivering. Opgaveforløbene ovenfor brugte manuel start af workflowene. Eksekveringsdata blev midlertidigt gemt til kontrollen, hvorefter lagringen blev deaktiveret igen.
+
+På det samlede main efter de tre merges genkørte Codex de model-fri checks. 23/23 runner-tests og 119/119 applikationstests bestod. n8n MCP validerede begge publicerede Basic B-workflows og den manuelle health-kontrol med nul fejl og advarsler.
+
+### Evidensindeks for M2.5
+
+- [51. #7 · Note Selection](screenshots/51._m25-issue7-note-selection-ui.png)
+- [52. 98/98 i menneskelig QA](screenshots/52._m25-issue7-human-qa-tests.png)
+- [53. PR Tracking](screenshots/53._m25-pr-tracking-basic-b-success.png)
+- [54. Start Task](screenshots/54._m25-start-task-basic-b-success.png)
+- [55. #8 · 102/102 i menneskelig QA](screenshots/55._m25-issue8-human-qa-tests.png)
+- [56. #9 · valideringsvisning](screenshots/56._m25-issue9-validation-ui.png)
+- [57. 119/119 i menneskelig QA](screenshots/57._m25-issue9-human-qa-tests.png)
+- [58. #16 · spørgsmål](screenshots/58._m25-agent-question.png)
+- [59. #18 · Stuck](screenshots/59._m25-agent-stuck.png)
+- [60. Start Task · planlagte kald](screenshots/60._m25-scheduled-executions.png)
+- [61. PR Tracking · planlagt kald](screenshots/61._m25-pr-tracking-scheduled-execution.png)
+
 ## Evaluering af reelle eksamensopgaver
 
-To af mindst fem krævede implementeringsopgaver er merget. Test-issues #1–#4 indgår hverken i loggen eller i succesraten. Gem issue-/PR-link, commit, n8n-kørsels-ID, loguddrag og screenshots uden hemmeligheder.
+Fem af fem krævede implementeringsopgaver er merget af Elias og har Done. Test-issues #1–#4 indgår hverken i loggen eller i succesraten. Gem issue-/PR-link, commit, n8n-kørsels-ID, loguddrag og screenshots uden hemmeligheder.
 
 ## Task log
 | Issue/PR | Niveau | Model | Runs | Første run succes | Spørgsmål | Stuck | Tid | Tests/build | Intervention | Resultat/evidens |
 |---|---|---|---|---|---|---|---|---|---|---|
-| #6 / [PR #10](https://github.com/EliasBWGarcia/fretboard-trainer/pull/10) | Basic A | — | — | — | — | — | — | 95/95, 213 ms (Elias) | Manuel QA og merge | Merget, Done |
-| #5 / [PR #11](https://github.com/EliasBWGarcia/fretboard-trainer/pull/11) | Basic A | — | — | — | — | — | 36 min 36 s fra feedback til Done | 96/96, 418 ms (Elias). Build bestået (Codex) | Korrigerende feedback, visuel QA og merge | Merget, Done |
+| #6 Musical Note Calculation / [PR #10](https://github.com/EliasBWGarcia/fretboard-trainer/pull/10) | Basic A | — | — | — | — | — | — | 95/95, 213 ms (Elias) | Manuel QA og merge | Merget, Done |
+| #5 Visual guitar fretboard / [PR #11](https://github.com/EliasBWGarcia/fretboard-trainer/pull/11) | Basic A | — | — | — | — | — | 36 min 36 s fra feedback til Done | 96/96, 418 ms (Elias). Build bestået (Codex) | Korrigerende feedback, visuel QA og merge | Merget, Done |
+| #7 Note Selection / [PR #13](https://github.com/EliasBWGarcia/fretboard-trainer/pull/13) | Basic B | — | — | — | — | — | — | 98/98 (Elias) | Manuel PR-genopretning, QA og merge | Merget, Done |
+| #8 Interactive fretboard / [PR #14](https://github.com/EliasBWGarcia/fretboard-trainer/pull/14) | Basic B | — | — | — | — | — | — | 102/102 (Elias) | Automatisk PR, menneskelig QA og merge | Merget, Done |
+| #9 Validate Selected Positions / [PR #15](https://github.com/EliasBWGarcia/fretboard-trainer/pull/15) | Basic B | — | — | — | — | — | — | 119/119 (Elias) | Automatisk PR, menneskelig QA og merge | Merget, Done |
 
 Mindst fem reelle tasks. Registrér start/slut (skeln køretid fra ventetid), retries, human intervention, acceptance criteria, reviewer findings/afgørelser, Flagged og faktisk merge/close. Første-run succes = opfyldt krav uden ny agent-run; definér denominator og håndtér afbrudte tasks. Tokens/omkostninger kun hvor observerbare; abonnement og API skelnes. Ukendt er ukendt, ikke 0.
 

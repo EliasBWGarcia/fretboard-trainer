@@ -1,0 +1,671 @@
+{
+  "name": "Factory - PR Tracking (Basic B)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual-trigger",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes"
+            }
+          ]
+        }
+      },
+      "id": "schedule-trigger",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "W3lldCL2O3fuNCra",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/W3lldCL2O3fuNCra",
+          "cachedResultName": "Factory - Github App Authentication"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "authenticate-github",
+      "name": "Authenticate Github",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://api.github.com/repos/EliasBWGarcia/fretboard-trainer/issues",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "state",
+              "value": "all"
+            },
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Authenticate Github').first().json.token }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-Github-Api-Version",
+              "value": "2026-03-10"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "get-issues",
+      "name": "Get Issues",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        480,
+        0
+      ],
+      "notes": "Why HTTP: Inspect GitHub REST response metadata before updating labels."
+    },
+    {
+      "parameters": {
+        "url": "https://api.github.com/repos/EliasBWGarcia/fretboard-trainer/pulls",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "state",
+              "value": "all"
+            },
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Authenticate Github').first().json.token }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-Github-Api-Version",
+              "value": "2026-03-10"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "get-pull-requests",
+      "name": "Get Pull Requests",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        720,
+        0
+      ],
+      "notes": "Why HTTP: Inspect GitHub REST response metadata before updating labels."
+    },
+    {
+      "parameters": {
+        "jsCode": "function page(r) {\n  if (r.statusCode !== 200 || !Array.isArray(r.body) || !r.headers || typeof r.headers !== 'object') throw new Error('Invalid GitHub list response');\n  if (/rel\\s*=\\s*\"?next\\b/i.test(r.headers.link ?? r.headers.Link ?? '')) throw new Error('Incomplete GitHub pagination');\n  return r.body;\n}\nconst states = ['Ideas','Refining','Ready for approval','Approved','Building','Waiting for you','Stuck','Your QA','Done'];\nfunction managedState(issue) {\n  if (issue.pull_request || issue.user?.id !== 179688334) return null;\n  if (!Number.isSafeInteger(issue.number) || issue.number < 1 || !Array.isArray(issue.labels) ||\n      issue.labels.some(l => typeof l?.name !== 'string')) throw new Error('Invalid issue identity or labels');\n  const matches = issue.labels.map(l => l.name).filter(name => states.includes(name));\n  return matches.length === 1 && matches[0] !== 'Done' ? matches[0] : null;\n}\npage($input.first().json);\nconst issues = page($('Get Issues').first().json);\nreturn issues.filter(issue => {\n  const stage = managedState(issue);\n  return stage === 'Your QA';\n}).sort((a,b) => a.number-b.number).map(issue => ({json:issue, pairedItem:{item:0}}));"
+      },
+      "id": "find-managed-issues",
+      "name": "Find Managed Issues",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        0
+      ],
+      "notes": "Why Code: Filter managed issues before reading their event histories."
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/repos/EliasBWGarcia/fretboard-trainer/issues/{{ $json.number }}/events",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Authenticate Github').first().json.token }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-Github-Api-Version",
+              "value": "2026-03-10"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "get-issue-events",
+      "name": "Get Issue Events",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1200,
+        0
+      ],
+      "notes": "Why HTTP: Inspect GitHub REST response metadata before updating labels."
+    },
+    {
+      "parameters": {
+        "jsCode": "function page(r) {\n  if (r.statusCode !== 200 || !Array.isArray(r.body) || !r.headers || typeof r.headers !== 'object') throw new Error('Invalid GitHub list response');\n  if (/rel\\s*=\\s*\"?next\\b/i.test(r.headers.link ?? r.headers.Link ?? '')) throw new Error('Incomplete GitHub pagination');\n  return r.body;\n}\nconst states = ['Ideas','Refining','Ready for approval','Approved','Building','Waiting for you','Stuck','Your QA','Done'];\nfunction managedState(issue) {\n  if (issue.pull_request || issue.user?.id !== 179688334) return null;\n  if (!Number.isSafeInteger(issue.number) || issue.number < 1 || !Array.isArray(issue.labels) ||\n      issue.labels.some(l => typeof l?.name !== 'string')) throw new Error('Invalid issue identity or labels');\n  const matches = issue.labels.map(l => l.name).filter(name => states.includes(name));\n  return matches.length === 1 && matches[0] !== 'Done' ? matches[0] : null;\n}\nfunction decide(issue, stage, events, pulls) {\n  if (stage !== 'Your QA') return null;\n  const qaEvents = events.filter(e => e.event==='labeled' && e.label?.name==='Your QA').sort((a,b)=>b.id-a.id);\n  const qa = Date.parse(qaEvents[0]?.created_at);\n  if (!Number.isFinite(qa)) return null;\n  const repo = 'EliasBWGarcia/fretboard-trainer';\n  const branch = 'issue-' + issue.number;\n  const related = pulls.filter(p => p.head?.ref === branch && p.head?.repo?.full_name === repo &&\n    p.base?.ref === 'main' && p.base?.repo?.full_name === repo);\n  const merged=related.filter(p=>p.state==='closed' && Date.parse(p.merged_at)>qa && Date.parse(p.created_at)<=qa);\n  if (merged.length===1 && !related.some(p=>p.state==='open')) return {newState:'Done',pr:merged[0],reason:'Merged after human QA'};\n  return null;\n}\nconst pulls = page($('Get Pull Requests').first().json);\nconst candidates = [];\nfor (const [i,item] of $input.all().entries()) {\n  const issue = $('Find Managed Issues').itemMatching(i).json;\n  const events = page(item.json);\n  const previousState = managedState(issue);\n  const result = decide(issue, previousState, events, pulls);\n  if (result) candidates.push({json:{issueNumber:issue.number, previousState, issueState:issue.state,\n    observedUpdate:issue.updated_at, pullRequestNumber:result.pr?.number ?? null, newState:result.newState}, pairedItem:{item:i}});\n}\nreturn candidates.sort((a,b) => a.json.issueNumber-b.json.issueNumber).slice(0,1);"
+      },
+      "id": "select-pr-transition",
+      "name": "Select PR Transition",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        0
+      ],
+      "notes": "Why Code: Correlate PR evidence with the linked issue's latest Building cycle."
+    },
+    {
+      "parameters": {
+        "url": "https://api.github.com/repos/EliasBWGarcia/fretboard-trainer/pulls",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "state",
+              "value": "all"
+            },
+            {
+              "name": "head",
+              "value": "=EliasBWGarcia:issue-{{ $('Select PR Transition').first().json.issueNumber }}"
+            },
+            {
+              "name": "base",
+              "value": "main"
+            },
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Authenticate Github').first().json.token }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-Github-Api-Version",
+              "value": "2026-03-10"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "recheck-branch-prs",
+      "name": "Recheck Branch PRs",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1760,
+        0
+      ],
+      "notes": "Why HTTP: Inspect GitHub REST response metadata before updating labels."
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/repos/EliasBWGarcia/fretboard-trainer/issues/{{ $('Select PR Transition').first().json.issueNumber }}/events",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Authenticate Github').first().json.token }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-Github-Api-Version",
+              "value": "2026-03-10"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "recheck-issue-events",
+      "name": "Recheck Issue Events",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1952,
+        0
+      ],
+      "notes": "Why HTTP: Inspect GitHub REST response metadata before updating labels."
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/repos/EliasBWGarcia/fretboard-trainer/issues/{{ $('Select PR Transition').first().json.issueNumber }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Authenticate Github').first().json.token }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-Github-Api-Version",
+              "value": "2026-03-10"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "get-current-issue",
+      "name": "Get Current Issue",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2160,
+        0
+      ],
+      "notes": "Why HTTP: Inspect GitHub REST response metadata before updating labels."
+    },
+    {
+      "parameters": {
+        "jsCode": "const detail=$('Read Merged PR').first().json.body;\nif(detail.merged!==true || detail.merged_by?.id!==179688334 || detail.merged_by.type!=='User') throw new Error('Expected merge by Elias');\nfunction page(r) {\n  if (r.statusCode !== 200 || !Array.isArray(r.body) || !r.headers || typeof r.headers !== 'object') throw new Error('Invalid GitHub list response');\n  if (/rel\\s*=\\s*\"?next\\b/i.test(r.headers.link ?? r.headers.Link ?? '')) throw new Error('Incomplete GitHub pagination');\n  return r.body;\n}\nconst states = ['Ideas','Refining','Ready for approval','Approved','Building','Waiting for you','Stuck','Your QA','Done'];\nfunction managedState(issue) {\n  if (issue.pull_request || issue.user?.id !== 179688334) return null;\n  if (!Number.isSafeInteger(issue.number) || issue.number < 1 || !Array.isArray(issue.labels) ||\n      issue.labels.some(l => typeof l?.name !== 'string')) throw new Error('Invalid issue identity or labels');\n  const matches = issue.labels.map(l => l.name).filter(name => states.includes(name));\n  return matches.length === 1 && matches[0] !== 'Done' ? matches[0] : null;\n}\nfunction decide(issue, stage, events, pulls) {\n  if (stage !== 'Your QA') return null;\n  const qaEvents = events.filter(e => e.event==='labeled' && e.label?.name==='Your QA').sort((a,b)=>b.id-a.id);\n  const qa = Date.parse(qaEvents[0]?.created_at);\n  if (!Number.isFinite(qa)) return null;\n  const repo = 'EliasBWGarcia/fretboard-trainer';\n  const branch = 'issue-' + issue.number;\n  const related = pulls.filter(p => p.head?.ref === branch && p.head?.repo?.full_name === repo &&\n    p.base?.ref === 'main' && p.base?.repo?.full_name === repo);\n  const merged=related.filter(p=>p.state==='closed' && Date.parse(p.merged_at)>qa && Date.parse(p.created_at)<=qa);\n  if (merged.length===1 && !related.some(p=>p.state==='open')) return {newState:'Done',pr:merged[0],reason:'Merged after human QA'};\n  return null;\n}\nconst selected = $('Select PR Transition').first().json;\nconst response = $input.first().json, issue = response.body;\nif (response.statusCode !== 200 || !issue || issue.number !== selected.issueNumber ||\n    managedState(issue) !== selected.previousState || issue.state !== selected.issueState ||\n    !Number.isFinite(Date.parse(issue.updated_at)) || issue.updated_at !== selected.observedUpdate)\n  throw new Error('Issue changed before transition');\nconst current = decide(issue, selected.previousState, page($('Recheck Issue Events').first().json), page($('Recheck Branch PRs').first().json));\nif (!current || current.newState !== selected.newState || (current.pr?.number ?? null) !== selected.pullRequestNumber)\n  throw new Error('Transition evidence changed');\nreturn [{json:{issueNumber:issue.number, issueTitle:issue.title, issueUrl:issue.html_url,\n  pullRequestNumber:current.pr?.number ?? null, pullRequestUrl:current.pr?.html_url ?? null,\n  previousState:selected.previousState, newState:current.newState, reason:current.reason,\n  labels:issue.labels.map(l => l.name === selected.previousState ? current.newState : l.name)}}];"
+      },
+      "id": "validate-state-transition",
+      "name": "Validate State Transition",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        0
+      ],
+      "notes": "Why Code: Repeat the evidence checks on fresh API responses and preserve unrelated labels."
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "=https://api.github.com/repos/EliasBWGarcia/fretboard-trainer/issues/{{ $json.issueNumber }}/labels",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Authenticate Github').first().json.token }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-Github-Api-Version",
+              "value": "2026-03-10"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  labels: $json.labels\n}) }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "set-issue-labels",
+      "name": "Set Issue Labels",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2640,
+        0
+      ],
+      "notes": "Why HTTP: Replace issue labels using the project’s established PUT pattern."
+    },
+    {
+      "parameters": {
+        "jsCode": "const response = $input.first().json;\nconst {labels, ...result} = $('Validate State Transition').first().json;\nif (response.statusCode !== 200 || !Array.isArray(response.body) || response.body.length !== labels.length ||\n    !labels.every(name => response.body.some(label => label.name === name))) throw new Error('Label update not confirmed');\nreturn [{json:result}];"
+      },
+      "id": "prepare-transition-result",
+      "name": "Prepare Transition Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2880,
+        0
+      ],
+      "notes": "Why Code: Verify the returned label set before reporting the transition."
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/repos/EliasBWGarcia/fretboard-trainer/pulls/{{ $('Select PR Transition').first().json.pullRequestNumber }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Authenticate Github').first().json.token }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-Github-Api-Version",
+              "value": "2026-03-10"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "read-merged-pr",
+      "name": "Read Merged PR",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1600,
+        0
+      ],
+      "notes": "Why HTTP: Inspect GitHub REST response metadata before updating labels."
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Authenticate Github",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Authenticate Github",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Authenticate Github": {
+      "main": [
+        [
+          {
+            "node": "Get Issues",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Issues": {
+      "main": [
+        [
+          {
+            "node": "Get Pull Requests",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Pull Requests": {
+      "main": [
+        [
+          {
+            "node": "Find Managed Issues",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Managed Issues": {
+      "main": [
+        [
+          {
+            "node": "Get Issue Events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Issue Events": {
+      "main": [
+        [
+          {
+            "node": "Select PR Transition",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select PR Transition": {
+      "main": [
+        [
+          {
+            "node": "Read Merged PR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recheck Branch PRs": {
+      "main": [
+        [
+          {
+            "node": "Recheck Issue Events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recheck Issue Events": {
+      "main": [
+        [
+          {
+            "node": "Get Current Issue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Current Issue": {
+      "main": [
+        [
+          {
+            "node": "Validate State Transition",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate State Transition": {
+      "main": [
+        [
+          {
+            "node": "Set Issue Labels",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Issue Labels": {
+      "main": [
+        [
+          {
+            "node": "Prepare Transition Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Merged PR": {
+      "main": [
+        [
+          {
+            "node": "Recheck Branch PRs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "saveExecutionProgress": false,
+    "saveManualExecutions": false,
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "executionTimeout": 180,
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "active": true
+}

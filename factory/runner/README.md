@@ -1,6 +1,6 @@
 # Express-runner til Basic B
 
-Runneren modtager Start Task-overdragelsen med et ekstra `requestId`. M2.2 indførte lokal mock-eksekvering. M2.3 tilføjer en eksplicit `codex`-tilstand til en separat testarbejdsmappe. Elias verificerede genstart, timeout og efterfølgende kørsel den 11. december 2026. n8n har fortsat ansvaret for godkendelse, issue-labels og det senere PR-forløb. M2.4 publicerer issue-branches. n8n-integration følger i M2.5.
+Runneren modtager Start Task-overdragelsen med et ekstra `requestId`. M2.2 indførte lokal mock-eksekvering. M2.3 tilføjer en eksplicit `codex`-tilstand til en separat testarbejdsmappe. Elias verificerede genstart, timeout og efterfølgende kørsel den 11. december 2026. n8n har fortsat ansvaret for godkendelse, issue-labels og det senere PR-forløb. M2.4 publicerer issue-branches. M2.5 forbinder runneren med de [publicerede Basic B-workflows](../n8n/workflows/m2-basic-b/README.md).
 
 ## Lokal start
 

@@ -101,10 +101,14 @@ Runneren ejer Git-operationerne. Hvert issue har et vedvarende kildeområde unde
 
 Ufærdige ændringer bliver i issue-arbejdsområdet. Divergerende historik og tvetydige pushes kræver manuel kontrol. Publicering er begrænset til understøttede tekstfiler under `fretboard-trainer/`, og kontrollen for credentials er heuristisk.
 
+## M2.5 – ansvar og drift
+
+n8n poller GitHub og den lokale Mac-runner. Det kræver ingen offentlig webhook, men giver ventetid og kræver en tilgængelig runner. Start Task ejer overgangen til Your QA efter verificeret PR. PR Tracking sætter Done efter Elias’ merge. Menneskelig godkendelse af specifikationen går forud for eksekveringen. GitHub App-installationen skal have godkendt **Pull requests: Read and write**. Efter verifikation af de planlagte kald blev lagring af succesfulde, fejlede og manuelle eksekveringer slået fra igen for at begrænse opbevaring af autentificeringsdata.
+
 ## Åbne spørgsmål
 
 - **Godkendelsens grænse:** GitHub-hændelsen identificerer en konto. Et kald med ejerens personlige token kan fremstå som samme bruger. Kontrollen alene beviser ikke, at et menneske fysisk satte labelen.
-- **Basic B:** Fastlæg de konkrete rettigheder til n8ns PR-oprettelse. Undersøg også binding af n8n-porten til localhost.
+- **Basic B:** Undersøg også binding af n8n-porten til localhost.
 - **Øvrige åbne valg:** Codex-autentificering i en container, testkommandoer, endelig bedømmelsesrubrik, præcist afleveringstidspunkt og faktisk tidsbudget. Backloggen er fortsat foreløbig. Grundstrukturen er oprettet og kan udbygges efter behov.
 
 Registrér fremtidige beslutninger med dato, alternativer, begrundelse, konsekvenser og evidens.

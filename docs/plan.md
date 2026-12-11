@@ -1,5 +1,5 @@
 # Software Factory – projektplan
-Status pr. 11. december 2026. Basic A og M2.4 er verificeret. Basic B-runneren har gennemført en reel Codex-kørsel og publiceret en issue-branch på GitHub. Næste milepæl er M2.5 – n8n-integration. To af fem reelle udviklingsopgaver er merget.
+Status pr. 11. december 2026. Basic A og Basic B er afsluttet. M2.5 forbinder n8n med runneren, og fem af fem reelle udviklingsopgaver har bestået menneskelig QA og er merget. Uafhængig automatiseret validering og Docker-isolation udestår. [Evaluering](evaluation.md#m25--basic-b)
 Aflevering: 18. december 2026 (oplyst af Elias); internt mål 17. december. Det oprindelige arbejdsgrundlag var 5–6 timer pr. dag inklusive weekend. Ved den reviderede planbeslutning var budgettet ca. 3 timer pr. dag og 25–30 timers resterende arbejdstid. Tallene beskriver den daværende kapacitet.
 
 ## Formål og scope
@@ -38,7 +38,7 @@ flowchart TD
 ```
 Diagrammet viser målarkitekturen. I Basic A starter Elias coding agenten manuelt. I M2.2 kører en lokal Express-server på MacBook’en med JavaScript-moduler og én aktiv mock-kørsel. Klienten sender `POST /runs` og henter resultatet med `GET /runs/:runId`. Lokal JSON-lagring gør det muligt at fortsætte polling efter genstart. Standardgrænsen er 30 minutter. Fra n8n-containeren nåede en Node.js-klient runnerens health-endpoint via `host.docker.internal:3001`. Kald af det beskyttede API fra en n8n-node udestår. Se [M2.2-evalueringen](evaluation.md#m22--express-runner-foundation).
 
-I Basic A bruger n8n GitHub App-integrationen fra D17. I den aftalte Basic B-arkitektur starter runneren senere Codex CLI via `child_process.spawn` uden shell i en separat arbejdsmappe og håndterer Git, herunder push af `issue-N`. n8n skal vedligeholde issue-tilstande og oprette PR’en. Elias godkender specifikationen og merger efter QA. Adskilte rettigheder til Git og PR-oprettelse skal etableres, og agenten må ikke få adgang til n8ns API eller credentials.
+I Basic B starter runneren Codex i en separat arbejdsmappe og pusher issue-branchen med sin egen Git-legitimation. n8n vedligeholder issue-tilstande og opretter PR’en med GitHub App-installationens rettigheder. Elias godkender specifikationen og merger efter QA.
 
 I M1.5 henter n8n åbne issues og filtrerer på ejer, gyldigt issue-nummer, type (ingen PR), én gyldig tilstandslabel samt udfyldt titel og beskrivelse. For kandidater i `Ideas` eller `Ready for approval` læses kommentarhistorikken. Workflowet stopper ved ufuldstændig historik. Blandt de egnede opgaver vælges højst én pr. kørsel, med laveste issue-nummer først. Før overgangen til `Refining` genlæses issuet, og den forventede udgangstilstand kontrolleres.
 
@@ -73,7 +73,7 @@ Metrics er en valgfri udvidelse. Vi indsamler evalueringsdata løbende fra de fa
 
 ### Revideret prioritering den 10. december 2026
 
-Efter M2.4 er første mål et komplet og stabilt Basic B-forløb, som Elias kan demonstrere fra godkendt issue til PR og menneskelig QA. Gennemfør mindst fem reelle udviklingsopgaver med tilhørende issues og PR’er. Prioritér alle obligatoriske eksamensleverancer, og afsæt tid til evaluering, arkitekturdiagram og rapport sideløbende med implementeringen.
+M2.5 opfylder Basic B-målet fra godkendt issue til PR og menneskelig QA. De fem krævede udviklingsopgaver er merget. De obligatoriske afleveringsleverancer omfatter også evaluering, arkitekturdiagram og rapport.
 
 Uafhængig validering og Docker-isolation er fortsat de foretrukne Advanced-elementer. De må kun tage tid, hvis Basic B stadig kan gøres afleveringsklart til tiden. GitHub Actions CI, AI Reviewer, sammenligningen af LLM Chain og AI Agent samt særskilt automatisering af målinger udskydes, indtil alle obligatoriske leverancer er færdige. Registrér fortsat faktiske testresultater undervejs. Begræns nye funktioner, afhængigheder og arkitekturlag til det, de prioriterede leverancer kræver.
 

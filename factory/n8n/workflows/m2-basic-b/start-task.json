@@ -1,0 +1,1422 @@
+{
+  "name": "Factory - Start Task (Basic B)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual-trigger",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -112
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes"
+            }
+          ]
+        }
+      },
+      "id": "schedule-trigger",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "W3lldCL2O3fuNCra",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/W3lldCL2O3fuNCra",
+          "cachedResultName": "Factory - Github App Authentication"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "authenticate-github",
+      "name": "Authenticate Github",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://api.github.com/repos/EliasBWGarcia/fretboard-trainer/issues",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "state",
+              "value": "open"
+            },
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.token }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-Github-Api-Version",
+              "value": "2026-03-10"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "get-open-issues",
+      "name": "Get Open Issues",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        480,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "function page(response) {\n  if (response.statusCode !== 200 || !Array.isArray(response.body) || !response.headers) {\n    throw new Error('Expected a complete GitHub list response');\n  }\n  if (/rel\\s*=\\s*\"?next\\b/i.test(response.headers.link ?? response.headers.Link ?? '')) {\n    throw new Error('Incomplete GitHub list: additional pages exist');\n  }\n  return response.body;\n}\nconst states = ['Ideas','Refining','Ready for approval','Approved','Building','Waiting for you','Stuck','Your QA','Done'];\nfunction labelsOf(issue) {\n  if (!Array.isArray(issue.labels) || issue.labels.some(l => typeof l?.name !== 'string')) {\n    throw new Error('Invalid issue labels');\n  }\n  return issue.labels.map(l => l.name);\n}\nfunction approved(issue) {\n  const state = labelsOf(issue).filter(label => states.includes(label));\n  return issue.state === 'open' && !issue.pull_request && issue.user?.id === 179688334 &&\n    Number.isSafeInteger(issue.number) && issue.number > 0 && state.length === 1 && ['Approved','Waiting for you'].includes(state[0]) &&\n    typeof issue.title === 'string' && issue.title.trim() && typeof issue.body === 'string' && issue.body.trim();\n}\nconst issues = page($input.first().json).filter(issue => !issue.pull_request);\nif (issues.some(issue => issue.state === 'open' && labelsOf(issue).includes('Building'))) return [];\nreturn issues.filter(approved).sort((a,b) => a.number-b.number)\n  .map(issue => ({json: issue, pairedItem: {item: 0}}));"
+      },
+      "id": "validate-approved-candidates",
+      "name": "Validate Approved Candidates",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        0
+      ],
+      "notes": "Why Code: Check all open issues for Building before filtering eligible owner tasks."
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/repos/EliasBWGarcia/fretboard-trainer/issues/{{ $json.number }}/events",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Authenticate Github').first().json.token }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-Github-Api-Version",
+              "value": "2026-03-10"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "get-issue-events",
+      "name": "Get Issue Events",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        960,
+        0
+      ],
+      "notes": "Why HTTP: Inspect GitHub REST response status and pagination."
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/repos/EliasBWGarcia/fretboard-trainer/issues/{{ $('Validate Approved Candidates').item.json.number }}/comments",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "per_page",
+              "value": "100"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Authenticate Github').first().json.token }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-Github-Api-Version",
+              "value": "2026-03-10"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "get-existing-comments",
+      "name": "Get Existing Comments",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1200,
+        0
+      ],
+      "notes": "Why HTTP: Inspect GitHub REST response status and pagination."
+    },
+    {
+      "parameters": {
+        "jsCode": "const statesForAnswer = ['Ideas','Refining','Ready for approval','Approved','Building','Waiting for you','Stuck','Your QA','Done'];\nfunction page(response) {\n  if (response.statusCode !== 200 || !Array.isArray(response.body) || !response.headers) {\n    throw new Error('Expected a complete GitHub list response');\n  }\n  if (/rel\\s*=\\s*\"?next\\b/i.test(response.headers.link ?? response.headers.Link ?? '')) {\n    throw new Error('Incomplete GitHub list: additional pages exist');\n  }\n  return response.body;\n}\nfunction select(issue, events, comments) {\n  const changes = events.filter(e => ['labeled','unlabeled'].includes(e.event));\n  if (changes.some(e => !e.label?.name)) return null;\n  const history = changes.filter(e => e.label.name === 'Approved');\n  if (!history.length || history.some(e => !Number.isFinite(Date.parse(e.created_at)))) return null;\n  history.sort((a,b) => Date.parse(b.created_at) - Date.parse(a.created_at));\n  const [approval, previous] = history;\n  const time = Date.parse(approval.created_at);\n  if (!Number.isSafeInteger(approval.id) || time === Date.parse(previous?.created_at)) return null;\n  const waiting = issue.labels.some(l => l.name === 'Waiting for you');\n  const human = !waiting && approval.event === 'labeled' && approval.actor?.id === 179688334 && approval.actor.type === 'User' && approval.performed_via_github_app === null;\n  const prefix = '<!-- factory:specification';\n  const marker = new RegExp('^<!-- factory:specification issue=' + issue.number +\n    ' revision=([1-9][0-9]*)(?: feedback_through=([1-9][0-9]*))? -->$');\n  let latest = null;\n  const revisions = new Set();\n  for (const comment of comments) {\n    if (comment.user?.id !== 366469259 || typeof comment.body !== 'string') continue;\n    const [line, ...content] = comment.body.split(/\\r?\\n/);\n    if (!line.startsWith(prefix)) continue;\n    const match = marker.exec(line);\n    if (!match || !content.join('\\n').trim() || !Number.isSafeInteger(comment.id) || comment.id < 1) return null;\n    const revision = Number(match[1]);\n    if (!Number.isSafeInteger(revision) || revisions.has(revision)) return null;\n    revisions.add(revision);\n    if (!latest || revision > latest.revision) latest = {revision, comment};\n  }\n  if (!latest) return null;\n  const c = latest.comment;\n  const created = Date.parse(c.created_at), edited = Date.parse(c.updated_at);\n  if (!(edited >= created && (human ? time > edited : true))) return null;\n  let answer = null, questionRun = null;\n  if (!human) {\n    const ordered = changes.filter(e => statesForAnswer.includes(e.label.name) && e.event === 'labeled').sort((a,b)=>b.id-a.id);\n    const wait = ordered[waiting ? 0 : 1];\n    if (wait?.label.name !== 'Waiting for you' || wait.actor?.id !== 366469259 ||\n        (!waiting && (ordered[0]?.id !== approval.id || approval.event !== 'labeled' || approval.actor?.id !== 366469259))) return null;\n    const questions = comments.filter(c => c.user?.id === 366469259 && /^<!-- factory:question /.test(c.body)).sort((a,b)=>b.id-a.id);\n    const q = questions[0];\n    const m = /^<!-- factory:question run=([0-9a-f-]{36}) spec=(\\d+) -->\\n/.exec(q?.body ?? '');\n    const build = ordered[waiting ? 1 : 2];\n    if (build?.label.name !== 'Building' || build.actor?.id !== 366469259 || Date.parse(build.created_at)>Date.parse(q?.created_at)) return null;\n    if (!m || +m[2] !== c.id || Date.parse(q.created_at) > Date.parse(wait.created_at)) return null;\n    questionRun = m[1];\n    const prefix = 'answer ' + questionRun + ':';\n    answer = comments.find(a => a.user?.id === 179688334 && a.user.type === 'User' && a.performed_via_github_app == null && a.body.startsWith(prefix) && a.body.slice(prefix.length).trim() && a.id > q.id && Date.parse(a.created_at) >= Date.parse(wait.created_at) && a.created_at === a.updated_at && (waiting || Date.parse(a.created_at) <= time));\n    if (!answer) return null;\n  }\n  return {requestId:'issue-'+issue.number+'-approval-'+approval.id+(answer ? '-answer-'+answer.id : ''), waiting, questionRun, answer:answer?.body ?? null, issueNumber: issue.number, observedUpdate: issue.updated_at, specification: c.body,\n    specificationRevision: latest.revision, specificationCommentId: c.id};\n}\n\nconst tasks = [];\nfor (const [i, item] of $input.all().entries()) {\n  const issue = $('Validate Approved Candidates').itemMatching(i).json;\n  const events = page($('Get Issue Events').itemMatching(i).json);\n  const task = select(issue, events, page(item.json));\n  if (task) tasks.push({json: task, pairedItem: {item: i}});\n}\nreturn tasks.sort((a,b) => a.json.issueNumber-b.json.issueNumber).slice(0,1);"
+      },
+      "id": "select-approved-task",
+      "name": "Select Approved Task",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        0
+      ],
+      "notes": "Why Code: Correlate each candidate with its own complete histories and require an unambiguous owner approval after the latest specification edit."
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/repos/EliasBWGarcia/fretboard-trainer/issues/{{ $json.issueNumber }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Authenticate Github').first().json.token }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-Github-Api-Version",
+              "value": "2026-03-10"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "get-current-issue",
+      "name": "Get Current Issue",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1552,
+        -144
+      ],
+      "notes": "Why HTTP: Inspect GitHub REST response status and pagination."
+    },
+    {
+      "parameters": {
+        "jsCode": "const states = ['Ideas','Refining','Ready for approval','Approved','Building','Waiting for you','Stuck','Your QA','Done'];\nfunction labelsOf(issue) {\n  if (!Array.isArray(issue.labels) || issue.labels.some(l => typeof l?.name !== 'string')) {\n    throw new Error('Invalid issue labels');\n  }\n  return issue.labels.map(l => l.name);\n}\nfunction approved(issue) {\n  const state = labelsOf(issue).filter(label => states.includes(label));\n  return issue.state === 'open' && !issue.pull_request && issue.user?.id === 179688334 &&\n    Number.isSafeInteger(issue.number) && issue.number > 0 && state.length === 1 && ['Approved','Waiting for you'].includes(state[0]) &&\n    typeof issue.title === 'string' && issue.title.trim() && typeof issue.body === 'string' && issue.body.trim();\n}\nconst task = $('Select Approved Task').first().json;\nconst response = $input.first().json, issue = response.body;\nif (response.statusCode !== 200 || issue?.number !== task.issueNumber || !approved(issue) ||\n    !Number.isFinite(Date.parse(task.observedUpdate)) || issue.updated_at !== task.observedUpdate) {\n  throw new Error('Issue changed or is no longer eligible');\n}\nreturn [{json: {issueNumber: issue.number, issueTitle: issue.title, issueUrl: issue.html_url,\n  specificationRevision: task.specificationRevision, specificationCommentId: task.specificationCommentId,\n  requestId: task.requestId, waiting: task.waiting, specification: task.questionRun ? $('Verify Answer Context').first().json.specification : task.specification, branchName: 'issue-' + issue.number,\n  labels: labelsOf(issue).map(name => name === (task.waiting ? 'Waiting for you' : 'Approved') ? (task.waiting ? 'Approved' : 'Building') : name)}}];"
+      },
+      "id": "validate-building-transition",
+      "name": "Validate Building Transition",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        -144
+      ],
+      "notes": "Why Code: Verify the fresh issue snapshot and preserve unrelated labels."
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "=https://api.github.com/repos/EliasBWGarcia/fretboard-trainer/issues/{{ $json.issueNumber }}/labels",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Authenticate Github').first().json.token }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-Github-Api-Version",
+              "value": "2026-03-10"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  labels: $json.labels\n}) }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "set-building",
+      "name": "Set Building",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2160,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const response = $input.first().json;\nconst task = $('Validate Building Transition').first().json;\nif (response.statusCode !== 200 || !Array.isArray(response.body)) throw new Error('Label update not confirmed');\nconst actual = response.body.map(label => label.name);\nif (actual.length !== task.labels.length || !task.labels.every(name => actual.includes(name))) {\n  throw new Error('GitHub returned unexpected labels');\n}\nif (task.waiting) return [];\nconst {issueNumber, issueTitle, issueUrl, specificationRevision, specificationCommentId, specification, branchName} = task;\nreturn [{json: {requestId:task.requestId, issueNumber, issueTitle, issueUrl, specificationRevision, specificationCommentId, specification, branchName, status: 'Building'}}];"
+      },
+      "id": "prepare-coding-task",
+      "name": "Prepare Coding Task",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        0
+      ],
+      "notes": "Why Code: Verify the PUT response before returning only the manual handoff fields."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "condition",
+              "leftValue": "={{ $json.questionRun !== null }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "has-owner-answer",
+      "name": "Has Owner Answer",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        -336
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=http://host.docker.internal:3001/runs/{{ $json.questionRun }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "read-question-run",
+      "name": "Read Question Run",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1760,
+        -352
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "48wXzk7mLMu6R3kQ",
+          "name": "Factory Runner Bearer"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const t=$('Select Approved Task').first().json, r=$json;\nif(r.runId!==t.questionRun || r.status!=='finished' || r.result?.type!=='question' ||\n   r.input?.issueNumber!==t.issueNumber || r.input.specificationCommentId!==t.specificationCommentId ||\n   r.input.specificationRevision!==t.specificationRevision || !(r.input.specification===t.specification || r.input.specification.startsWith(t.specification+'\\n\\nAgent question: ')) ||\n   !r.input.requestId.startsWith('issue-'+t.issueNumber+'-approval-')) throw new Error('Question evidence changed');\nreturn [{json:{...t,specification:r.input.specification+'\\n\\nAgent question: '+r.result.summary+'\\nOwner reply: '+t.answer}}];"
+      },
+      "id": "verify-answer-context",
+      "name": "Verify Answer Context",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2000,
+        -352
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=http://host.docker.internal:3001/runs",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "submit-approved-run",
+      "name": "Submit Approved Run",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2640,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "48wXzk7mLMu6R3kQ",
+          "name": "Factory Runner Bearer"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const t=$('Prepare Coding Task').first().json;\nif(!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test($json.runId) || $json.issueNumber!==t.issueNumber) throw new Error('Invalid runner acknowledgement');\nreturn [{json:{runId:$json.runId}}];"
+      },
+      "id": "keep-run-id",
+      "name": "Keep Run ID",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "id": "wait-for-runner",
+      "name": "Wait for Runner",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        3120,
+        0
+      ],
+      "webhookId": "b0640745-93f4-407e-9ce4-cb6a28e3f62b"
+    },
+    {
+      "parameters": {
+        "url": "=http://host.docker.internal:3001/runs/{{ $('Keep Run ID').first().json.runId }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "read-run",
+      "name": "Read Run",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        3360,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "48wXzk7mLMu6R3kQ",
+          "name": "Factory Runner Bearer"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const t=$('Prepare Coding Task').first().json,r=$json;\nif(r.runId!==$('Keep Run ID').first().json.runId || r.input?.requestId!==t.requestId || r.input.issueNumber!==t.issueNumber || !['running','finished'].includes(r.status)) throw new Error('Unexpected run');\nif(r.status==='finished' && (!['done','question','stuck'].includes(r.result?.type) || !r.result.summary?.trim())) throw new Error('Invalid result');\nreturn [{json:r}];"
+      },
+      "id": "check-run",
+      "name": "Check Run",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3600,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "condition",
+              "leftValue": "={{ $json.status === 'finished' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "finished",
+      "name": "Finished",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3840,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/repos/EliasBWGarcia/fretboard-trainer/issues/{{ $('Prepare Coding Task').first().json.issueNumber }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Authenticate Github').first().json.token }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-Github-Api-Version",
+              "value": "2026-03-10"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "read-building-issue",
+      "name": "Read Building Issue",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        4080,
+        -16
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const i=$json.body,t=$('Prepare Coding Task').first().json;\nconst states=i.labels.filter(l=>['Ideas','Refining','Ready for approval','Approved','Building','Waiting for you','Stuck','Your QA','Done'].includes(l.name));\nif(i.pull_request || i.state!=='open'||i.user?.id!==179688334||i.number!==t.issueNumber||states.length!==1||states[0].name!=='Building')throw new Error('Issue left Building');\nreturn [{json:$('Check Run').item.json}];"
+      },
+      "id": "verify-building",
+      "name": "Verify Building",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4320,
+        -16
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "condition",
+              "leftValue": "={{ $json.result.type === 'done' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "implementation-done",
+      "name": "Implementation Done",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4560,
+        -16
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const r=$json.result, b='issue-'+$json.input.issueNumber;\nif(r.branchName!==b||!/^[a-f0-9]{40}$/.test(r.commitSha))throw new Error('Invalid Git metadata');\nreturn [{json:r}];"
+      },
+      "id": "check-git-metadata",
+      "name": "Check Git Metadata",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4800,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/repos/EliasBWGarcia/fretboard-trainer/git/ref/heads/{{ $json.branchName }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Authenticate Github').first().json.token }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-Github-Api-Version",
+              "value": "2026-03-10"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "read-remote-ref",
+      "name": "Read Remote Ref",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        5040,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const r=$('Check Git Metadata').first().json;\nif($json.body.ref!=='refs/heads/'+r.branchName||$json.body.object?.type!=='commit'||$json.body.object.sha!==r.commitSha)throw new Error('Remote tip changed');\nreturn [{json:r}];"
+      },
+      "id": "verify-remote-tip",
+      "name": "Verify Remote Tip",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5280,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/repos/EliasBWGarcia/fretboard-trainer/pulls?state=open&base=main&head=EliasBWGarcia:{{ $json.branchName }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Authenticate Github').first().json.token }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-Github-Api-Version",
+              "value": "2026-03-10"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "find-open-pr",
+      "name": "Find Open PR",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        5520,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "if(!Array.isArray($json.body)||$json.body.length>1)throw new Error('Ambiguous PR');return [{json:{pr:$json.body[0]??null}}];"
+      },
+      "id": "choose-pr",
+      "name": "Choose PR",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5760,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "condition",
+              "leftValue": "={{ $json.pr !== null }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "pr-exists",
+      "name": "PR Exists",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        6000,
+        -240
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.github.com/repos/EliasBWGarcia/fretboard-trainer/pulls",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Authenticate Github').first().json.token }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-Github-Api-Version",
+              "value": "2026-03-10"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({base:'main',head:$('Verify Remote Tip').first().json.branchName,title:$('Prepare Coding Task').first().json.issueTitle,body:'Issue #'+$('Prepare Coding Task').first().json.issueNumber+'\\n\\n'+$('Verify Remote Tip').first().json.summary}) }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "create-issue-pr",
+      "name": "Create Issue PR",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        6240,
+        -224
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const p=$json.pr??$json.body,r=$('Verify Remote Tip').first().json,repo='EliasBWGarcia/fretboard-trainer';\nif(p.state!=='open'||p.draft!==false||p.head?.repo?.full_name!==repo||p.head.ref!==r.branchName||p.head.sha!==r.commitSha||p.base?.repo?.full_name!==repo||p.base.ref!=='main')throw new Error('PR verification failed');\nreturn [{json:{state:'Your QA'}}];"
+      },
+      "id": "verify-open-pr",
+      "name": "Verify Open PR",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6416,
+        -352
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const {result,input,runId}=$json;\nconst question=result.type==='question';\nconst marker='<!-- factory:'+result.type+' run='+runId+' spec='+input.specificationCommentId+' -->';\nreturn [{json:{body:marker+'\\n'+result.summary+(question?'\\n\\nReply with: answer '+runId+': <your answer>':''),state:question?'Waiting for you':'Stuck'}}];"
+      },
+      "id": "format-agent-comment",
+      "name": "Format Agent Comment",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4800,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.github.com/repos/EliasBWGarcia/fretboard-trainer/issues/{{ $('Prepare Coding Task').first().json.issueNumber }}/comments",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Authenticate Github').first().json.token }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-Github-Api-Version",
+              "value": "2026-03-10"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({body:$json.body}) }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "post-agent-comment",
+      "name": "Post Agent Comment",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        5040,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://api.github.com/repos/EliasBWGarcia/fretboard-trainer/issues/{{ $('Prepare Coding Task').first().json.issueNumber }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Authenticate Github').first().json.token }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-Github-Api-Version",
+              "value": "2026-03-10"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "recheck-building-issue",
+      "name": "Recheck Building Issue",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        6720,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const i=$json.body,t=$('Prepare Coding Task').first().json;\nconst states=i.labels.filter(l=>['Ideas','Refining','Ready for approval','Approved','Building','Waiting for you','Stuck','Your QA','Done'].includes(l.name));\nif(i.pull_request || i.state!=='open'||i.user?.id!==179688334||i.number!==t.issueNumber||states.length!==1||states[0].name!=='Building')throw new Error('Issue left Building');\nconst type=$('Verify Building').first().json.result.type;\nconst state={done:'Your QA',question:'Waiting for you',stuck:'Stuck'}[type];\nreturn [{json:{labels:i.labels.map(l=>l.name==='Building'?state:l.name)}}];"
+      },
+      "id": "prepare-result-labels",
+      "name": "Prepare Result Labels",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6960,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "=https://api.github.com/repos/EliasBWGarcia/fretboard-trainer/issues/{{ $('Prepare Coding Task').first().json.issueNumber }}/labels",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $('Authenticate Github').first().json.token }}"
+            },
+            {
+              "name": "Accept",
+              "value": "application/vnd.github+json"
+            },
+            {
+              "name": "X-Github-Api-Version",
+              "value": "2026-03-10"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({labels:$json.labels}) }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "set-result-labels",
+      "name": "Set Result Labels",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        7200,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Authenticate Github",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Authenticate Github",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Authenticate Github": {
+      "main": [
+        [
+          {
+            "node": "Get Open Issues",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Open Issues": {
+      "main": [
+        [
+          {
+            "node": "Validate Approved Candidates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Approved Candidates": {
+      "main": [
+        [
+          {
+            "node": "Get Issue Events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Issue Events": {
+      "main": [
+        [
+          {
+            "node": "Get Existing Comments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Existing Comments": {
+      "main": [
+        [
+          {
+            "node": "Select Approved Task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Select Approved Task": {
+      "main": [
+        [
+          {
+            "node": "Has Owner Answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Current Issue": {
+      "main": [
+        [
+          {
+            "node": "Validate Building Transition",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Building Transition": {
+      "main": [
+        [
+          {
+            "node": "Set Building",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Building": {
+      "main": [
+        [
+          {
+            "node": "Prepare Coding Task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Owner Answer": {
+      "main": [
+        [
+          {
+            "node": "Read Question Run",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get Current Issue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Question Run": {
+      "main": [
+        [
+          {
+            "node": "Verify Answer Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Answer Context": {
+      "main": [
+        [
+          {
+            "node": "Get Current Issue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Coding Task": {
+      "main": [
+        [
+          {
+            "node": "Submit Approved Run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Submit Approved Run": {
+      "main": [
+        [
+          {
+            "node": "Keep Run ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep Run ID": {
+      "main": [
+        [
+          {
+            "node": "Wait for Runner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait for Runner": {
+      "main": [
+        [
+          {
+            "node": "Read Run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Run": {
+      "main": [
+        [
+          {
+            "node": "Check Run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Run": {
+      "main": [
+        [
+          {
+            "node": "Finished",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Finished": {
+      "main": [
+        [
+          {
+            "node": "Read Building Issue",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait for Runner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Building Issue": {
+      "main": [
+        [
+          {
+            "node": "Verify Building",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Building": {
+      "main": [
+        [
+          {
+            "node": "Implementation Done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Implementation Done": {
+      "main": [
+        [
+          {
+            "node": "Check Git Metadata",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format Agent Comment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Git Metadata": {
+      "main": [
+        [
+          {
+            "node": "Read Remote Ref",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Remote Ref": {
+      "main": [
+        [
+          {
+            "node": "Verify Remote Tip",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Remote Tip": {
+      "main": [
+        [
+          {
+            "node": "Find Open PR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Open PR": {
+      "main": [
+        [
+          {
+            "node": "Choose PR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Choose PR": {
+      "main": [
+        [
+          {
+            "node": "PR Exists",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PR Exists": {
+      "main": [
+        [
+          {
+            "node": "Verify Open PR",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create Issue PR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Issue PR": {
+      "main": [
+        [
+          {
+            "node": "Verify Open PR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Agent Comment": {
+      "main": [
+        [
+          {
+            "node": "Post Agent Comment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Open PR": {
+      "main": [
+        [
+          {
+            "node": "Recheck Building Issue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post Agent Comment": {
+      "main": [
+        [
+          {
+            "node": "Recheck Building Issue",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recheck Building Issue": {
+      "main": [
+        [
+          {
+            "node": "Prepare Result Labels",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Result Labels": {
+      "main": [
+        [
+          {
+            "node": "Set Result Labels",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "saveExecutionProgress": false,
+    "saveManualExecutions": false,
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "executionTimeout": 2400,
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "active": true
+}
