@@ -4,9 +4,14 @@ import './Fretboard.css';
 const strings = ['High E', 'B', 'G', 'D', 'A', 'Low E'];
 const frets = Array.from({ length: 13 }, (_, fret) => fret);
 
-export function Fretboard() {
+export function Fretboard({ targetNoteIndex } = {}) {
   return (
-    <div className="fretboard" role="table" aria-label="Guitar fretboard in standard tuning">
+    <div
+      className="fretboard"
+      role="table"
+      aria-label="Guitar fretboard in standard tuning"
+      data-target-note-index={targetNoteIndex}
+    >
       <div className="fretboard-row fretboard-heading" role="row">
         <span role="columnheader">String</span>
         {frets.map(fret => (
