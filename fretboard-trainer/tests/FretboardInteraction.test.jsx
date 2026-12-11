@@ -115,3 +115,51 @@ it('clears selections on a different target and on reset even when C is already 
   act(() => reset.click());
   expectCleared();
 });
+
+it('shows immediate feedback only on selected positions for the current target', () => {
+  const a = container.querySelector('.note-grid [aria-label="A"]');
+  act(() => a.click());
+
+  const [incorrect, , , , , correct] = positions();
+  const otherCorrect = positions()[6 * 13 - 1];
+  expectSelection(correct, false);
+  expectSelection(otherCorrect, false);
+
+  act(() => correct.click());
+  expect(correct.querySelector('.selection-marker.correct')?.textContent).toBe('✓');
+  expect(correct.getAttribute('aria-description')).toBe('Correct');
+
+  act(() => incorrect.click());
+  expect(incorrect.querySelector('.selection-marker.incorrect')?.textContent).toBe('×');
+  expect(incorrect.getAttribute('aria-description')).toBe('Incorrect');
+  expectSelection(correct, true);
+  expectSelection(otherCorrect, false);
+
+  act(() => correct.click());
+  expectSelection(correct, false);
+  expect(correct.hasAttribute('aria-description')).toBe(false);
+  expectSelection(incorrect, true);
+
+  const reset = container.querySelector('.exercise-controls > button');
+  act(() => {
+    correct.click();
+    reset.click();
+  });
+  expect(container.querySelector('.selection-marker')).toBeNull();
+  expect(container.querySelector('.fretboard [aria-description]')).toBeNull();
+});
+
+it('supports native keyboard activation on a focused position', () => {
+  const cOnHighE = positions()[8];
+  cOnHighE.focus();
+  expect(document.activeElement).toBe(cOnHighE);
+
+  // jsdom does not synthesize the native button click from Enter or Space.
+  const activate = () => cOnHighE.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }));
+  act(activate);
+  expectSelection(cOnHighE, true);
+  expect(cOnHighE.querySelector('.selection-marker.correct')?.textContent).toBe('✓');
+  act(activate);
+  expectSelection(cOnHighE, false);
+  expect(document.activeElement).toBe(cOnHighE);
+});
