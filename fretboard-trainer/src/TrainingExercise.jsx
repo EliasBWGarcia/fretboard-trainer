@@ -6,6 +6,12 @@ const defaultNoteIndex = 0;
 
 export function TrainingExercise() {
   const [targetNoteIndex, setTargetNoteIndex] = useState(defaultNoteIndex);
+  const [resetCount, setResetCount] = useState(0);
+
+  function resetExercise() {
+    setTargetNoteIndex(defaultNoteIndex);
+    setResetCount(count => count + 1);
+  }
 
   return (
     <main>
@@ -25,11 +31,11 @@ export function TrainingExercise() {
             </button>
           ))}
         </div>
-        <button type="button" onClick={() => setTargetNoteIndex(defaultNoteIndex)}>
+        <button type="button" onClick={resetExercise}>
           Reset exercise
         </button>
       </section>
-      <Fretboard targetNoteIndex={targetNoteIndex} />
+      <Fretboard key={`${targetNoteIndex}:${resetCount}`} targetNoteIndex={targetNoteIndex} />
     </main>
   );
 }
