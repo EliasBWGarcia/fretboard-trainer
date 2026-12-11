@@ -52,7 +52,8 @@ h1 {
   font-weight: 700;
 }
 
-.exercise-controls button:focus-visible {
+.exercise-controls button:focus-visible,
+.position button:focus-visible {
   outline: 2px solid #382f29;
   outline-offset: 2px;
 }
