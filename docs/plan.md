@@ -1,7 +1,3 @@
-# Software Factory – projektplan
-Status pr. 11. december 2026. Basic A og Basic B er afsluttet. M2.5 forbinder n8n med runneren, og fem af fem reelle udviklingsopgaver har bestået menneskelig QA og er merget. Uafhængig automatiseret validering og Docker-isolation udestår. [Evaluering](evaluation.md#m25--basic-b)
-Aflevering: 18. december 2026 (oplyst af Elias); internt mål 17. december. Det oprindelige arbejdsgrundlag var 5–6 timer pr. dag inklusive weekend. Ved den reviderede planbeslutning var budgettet ca. 3 timer pr. dag og 25–30 timers resterende arbejdstid. Tallene beskriver den daværende kapacitet.
-
 ## Formål og scope
 Individuelt eksamensprojekt i AI-agenter og automatisering. Byg, demonstrér og evaluér en fungerende Software Factory, ikke en ny coding agent. GitHub Issues er input og tilstand; n8n orkestrerer; runneren eksekverer Codex CLI; Elias godkender specifikation og kode. Den officielle version 2 af 25/11/2026 er autoritativ; se exam_requirements.md og sources.md.
 
@@ -110,4 +106,4 @@ software-factory/
 Opret kun mapper efter behov. Hold runnerens arbejdscheckout adskilt fra aktivt udviklingscheckout. Workflow-ændringer importeres manuelt efter review. Brug docs/ som versionsstyret kontekst; hold ChatGPT-projektets kopier opdateret.
 
 ## Arbejdsmetode
-Praktisk, trinvis og screenshot-baseret n8n-vejledning. Angiv node, klik, felter, expressions, credentials-type, forventet output og test; afvent brugerens resultat før næste afhængige trin. Ingen krav om linje-for-linje kodegennemgang; forklar arkitektur, integration, relevante pensumbegreber og væsentlige kodevalg. Codex må hjælpe med større implementeringer. Efter hver milepæl: test, evidens, decisions/progress/evaluation, rapportprosa, commit. Se constitution.md.
+Praktisk, trinvis og screenshot-baseret n8n-vejledning. Angiv node, klik, felter, expressions, credentials-type, forventet output og test; afvent brugerens resultat før næste afhængige trin. Ingen krav om linje-for-linje kodegennemgang; forklar arkitektur, integration, relevante pensumbegreber og væsentlige kodevalg. Codex må hjælpe med større implementeringer. Efter hver milepæl: test, evidens, decisions/progress/evaluation, commit. Se constitution.md.
