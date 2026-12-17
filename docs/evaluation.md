@@ -269,6 +269,24 @@ På det samlede main efter de tre merges genkørte Codex de model-fri checks. 23
 - [60. Start Task · planlagte kald](screenshots/60._m25-scheduled-executions.png)
 - [61. PR Tracking · planlagt kald](screenshots/61._m25-pr-tracking-scheduled-execution.png)
 
+## Codex 0.178.0 – 17. december 2026
+
+Afleveringsreviewet gav 22/23 beståede runner-tests uden den ydre sandbox. Genstartstesten fejlede med `Dedicated Codex home failed validation.` Den installerede CLI var opgraderet til 0.178.0, mens kontrollen kun kendte fingeraftrykket for 0.174.0. En ren initialisering uden credentials eller modelsession gav fingerprint `c120ae6b8f26e0a5373f48408e2cbcffc5e25ceb1268f666d8d55f119515f933`. Det er tilføjet til en fast allowlist efter gennemgang af bundlens skill-instruktioner og filoversigt. Det tidligere fingeraftryk bevares; runtime-indhold bliver ikke automatisk betroet.
+
+Efter rettelsen bestod `npm test` i `factory/runner` **25/25 tests**, 0 fejl og 0 oversprungne, på **7641,76575 ms**. Den eksisterende genstartstest og dens assertions er bevaret. To nye tests kontrollerer den installerede CLI's faktiske MCP-preflight, afvisning af ændrede skills før næste eksekvering, manglende filer, hardlinks og et vilkårligt skills-træ ved første opstart. Eksisterende tests kontrollerer også ekstra mapper, symlinks og ændret skill-indhold ved serverstart. Meddelelsen om fejlet lagring kom fra den beståede negative persistens-test.
+
+Kørslen foregik uden den ydre sandbox, fordi proceskontrollen bruger macOS libproc. System-skills initialiseres af den rigtige CLI, mens modelresultater i genstartstesten leveres af en lokal fixture. Ingen modelkald, GitHub-skrivninger eller n8n-livekørsel indgår i denne verifikation. Den fulde live-verifikation fra 11. december gælder fortsat 0.174.0.
+
+## Lukkede issues til Done – 17. december 2026
+
+Basic B's PR Tracking behandlede kun `Your QA` med en verificeret merge. Det efterlod eksempelvis #18 som lukket med `Stuck`. GitHub API bekræftede, at lukkehændelse `39035402712` den 11. december kl. 15:12:17 UTC blev udført af Elias' konto som `User` uden GitHub App. Tidspunktet matcher issuets `closed_at`.
+
+Workflowet håndterer nu også ejerens lukkede issues fra alle gyldige, ikke-afsluttede fabrikstilstande. Lukning og merge har forskellige resultatbegrundelser. Den nye IF-node undgår et opslag på et ikke-eksisterende PR-nummer, og begge grene genkontrollerer issue og evidens før labelændringen. Identitet, entydig state-label, komplet pagination, genåbning, ændret historik og genkørsel er dækket af tests.
+
+`node --test factory/n8n/tests/pr-tracking.test.mjs` bestod **20/20 tests**, 0 fejl og 0 oversprungne, på **110,581959 ms**. Testene eksekverer JavaScript direkte fra JSON-eksporten og følger dens IF-forbindelser med syntetiske REST-svar. Merge efter QA og kravet om Elias som merge-aktør er også testet. Der skrives ikke til GitHub fra testpakken.
+
+MCP validerede både eksport og den opdaterede n8n-definition: **16 noder, 16 gyldige forbindelser, 16 expressions, 0 fejl og 0 advarsler**. Validatoren foreslog generel fejlhåndtering; workflowets eksisterende stop ved API-fejl bevares. Rettelsen blev publiceret på `OM8Oxk8qJsgbaqrB`; både `versionId` og `activeVersionId` var `252f8511-5c3b-4982-9634-dd4ec6271a4e`, og genlæsning viste samme noder, forbindelser og indstillinger som eksporten. Ved den umiddelbare efterkontrol stod #18 endnu som `Stuck`; overgangen afventer planlagt polling. Der vælges højst én opgave pr. kørsel, med laveste issue-nummer først. #16 var også lukket og afventede overgangen fra `Your QA`.
+
 ## Evaluering af reelle eksamensopgaver
 
 Fem af fem krævede implementeringsopgaver er merget af Elias og har Done. Test-issues #1–#4 indgår hverken i loggen eller i succesraten. Gem issue-/PR-link, commit, n8n-kørsels-ID, loguddrag og screenshots uden hemmeligheder.

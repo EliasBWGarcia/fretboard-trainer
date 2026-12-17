@@ -2,7 +2,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -212,6 +212,48 @@ test('completed Codex run survives restart with the installed CLI system skills'
   const server = spawnSync(process.execPath, ['src/server.js'], { env, encoding: 'utf8', timeout: 3000 });
   assert.equal(server.status, 1);
   assert.equal(server.stderr.trim(), 'Dedicated Codex home failed validation.');
+});
+
+test('installed CLI passes runner preflight and rejects bundle tampering before the next run', {
+  skip: !existsSync('/opt/homebrew/bin/codex') && 'requires the Homebrew Codex CLI',
+}, async t => {
+  const { config } = setup(t);
+  config.executable = '/opt/homebrew/bin/codex';
+  // No credentials or model session: materialize the installed CLI's own bundle.
+  const cli = spawnSync(config.executable, ['--no-daemon', 'app-server'], {
+    cwd: config.workspace,
+    env: { HOME: config.home, CODEX_HOME: config.home, PATH: '/usr/bin:/bin:/opt/homebrew/bin' },
+    input: JSON.stringify({ id: 1, method: 'initialize', params: { clientInfo: { name: 'fixture', version: '1' } } }) + '\n',
+    timeout: 5000,
+  });
+  assert.equal(cli.status, 0);
+  const skill = join(config.home, 'skills', '.system', 'imagegen', 'SKILL.md');
+  const original = readFileSync(skill);
+  // This uses the real CLI and production arguments to verify an empty MCP list.
+  const execute = createCodexExecutor(config);
+  assert.equal(typeof createCodexExecutor(config), 'function');
+
+  writeFileSync(skill, 'modified');
+  // An aborted signal also prevents a model call if validation ever regresses.
+  await assert.rejects(execute(input, AbortSignal.abort()), /Codex home failed validation/);
+  writeFileSync(skill, original);
+
+  const retained = join(config.workspace, 'retained-skill');
+  renameSync(skill, retained);
+  assert.throws(() => createCodexExecutor(config), /Codex home failed validation/);
+  linkSync(retained, skill);
+  assert.throws(() => createCodexExecutor(config), /Codex home failed validation/);
+  rmSync(skill);
+  renameSync(retained, skill);
+  assert.equal(typeof createCodexExecutor(config), 'function');
+});
+
+test('an arbitrary system skills tree is never trusted on first startup', t => {
+  const { config } = setup(t);
+  const system = join(config.home, 'skills', '.system');
+  mkdirSync(system, { recursive: true });
+  writeFileSync(join(system, 'SKILL.md'), 'Unreviewed instructions');
+  assert.throws(() => createCodexExecutor(config), /Codex home failed validation/);
 });
 
 test('cleanup refuses a live PID with a different process identity', async () => {

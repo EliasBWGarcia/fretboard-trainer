@@ -105,6 +105,14 @@ Ufærdige ændringer bliver i issue-arbejdsområdet. Divergerende historik og tv
 
 n8n poller GitHub og den lokale Mac-runner. Det kræver ingen offentlig webhook, men giver ventetid og kræver en tilgængelig runner. Start Task ejer overgangen til Your QA efter verificeret PR. PR Tracking sætter Done efter Elias’ merge. Menneskelig godkendelse af specifikationen går forud for eksekveringen. GitHub App-installationen skal have godkendt **Pull requests: Read and write**. Efter verifikation af de planlagte kald blev lagring af succesfulde, fejlede og manuelle eksekveringer slået fra igen for at begrænse opbevaring af autentificeringsdata.
 
+## D44 – Codex 0.178.0, 17. december 2026
+
+Understøt den installerede CLI 0.178.0 ved at tilføje det gennemgåede, rene system-skills-fingeraftryk til en fast allowlist ved siden af 0.174.0. Bevar validering før opstart og før hver eksekvering. Automatisk registrering af runtime-fingeraftryk ville også godkende ukendte ændringer og er derfor fravalgt. Ingen rettighedsprofiler eller workflows ændres. Genstart, manipulation og den faktiske CLI's MCP-preflight verificeres uden modelkald; en ny livekørsel gennem n8n er ikke udført.
+
+## D45 – lukkede issues til Done, 17. december 2026
+
+Basic B's PR Tracking skal, ligesom det beskrevne tilstandsforløb, afslutte lukkede opgaver uden at kræve en merge. Kontrollér den seneste lukke-/genåbningshændelse, ejerens identitet og `closed_at`, og genlæs evidensen før labelændringen. Bevar andre labels og skeln i resultatet mellem lukning og merge. `Done` ved lukning dokumenterer færdigbehandling, ikke en implementeret eksamensopgave. En IF-node springer PR-detaljeopslaget over ved lukning; merge-forløbet bevarer kontrollen af Elias som den, der mergede. Rettelsen er testet og publiceret i det eksisterende Basic B-workflow.
+
 ## Åbne spørgsmål
 
 - **Godkendelsens grænse:** GitHub-hændelsen identificerer en konto. Et kald med ejerens personlige token kan fremstå som samme bruger. Kontrollen alene beviser ikke, at et menneske fysisk satte labelen.

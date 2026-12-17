@@ -38,6 +38,20 @@ node --env-file=../../.env src/server.js
 
 The published Basic B workflows disable successful, failed and manual execution storage. Start Task waits ten seconds between runner polls. The Mac runner must be reachable from Docker. Human approval and human merge are required. The five merged application tasks and the separate question and failure checks are recorded in the [evaluation](../../../../docs/evaluation.md#m25--basic-b).
 
+## Closed issues → Done (17 December 2026)
+
+PR Tracking now also finishes managed issues closed by Elias, including abandoned `Stuck` tasks without a PR. It verifies the latest close/reopen event against the issue's `closed_at` timestamp and the owner's human GitHub identity, then rechecks the issue and event history before replacing its single factory label with `Done`. Other labels are preserved. Already-Done issues are ignored. Closing an issue is reported separately from a verified merge and does not count as a successful implementation.
+
+The `Has Merged PR` node bypasses the PR detail request for issue closures. A merge after QA still requires PR detail confirming that Elias merged it. At most one eligible issue is updated per scheduled run, lowest issue number first. This label transition does not stop an active runner or close an open PR.
+
+The correction is published in workflow `OM8Oxk8qJsgbaqrB`, version `252f8511-5c3b-4982-9634-dd4ec6271a4e`. Nodes, connections and settings were read back and matched this export. Runtime validation returned zero errors and warnings. Run the 20 automated tests from the repository root:
+
+```sh
+node --test factory/n8n/tests/pr-tracking.test.mjs
+```
+
+The tests execute the exported JavaScript and IF routing with synthetic GitHub responses, without external writes. They cover closure from each factory state, human-owner checks, reopens, duplicate processing, label preservation, API failures and the existing merge path.
+
 ## Failure and recovery
 
 Runner polling waits ten seconds. Start Task has a 40-minute timeout. A transport error, 401, 409 or 503 stops the workflow. The Building label holds further starts. Inspect the runner record and issue/PR before intervening. The request ID uses the GitHub approval event and, for resumed work, the answer comment. Replay an ambiguous POST only with the identical Prepare Coding Task payload and requestId. If accepted previously, the runner returns the existing runId. Retry a failed GET with that runId. Inspect partial GitHub writes before any manual retry, especially a comment or PR created before a label update failed. Leave the runner's operator-review procedure in effect for unconfirmed termination.

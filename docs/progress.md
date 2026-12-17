@@ -34,3 +34,11 @@
 **M2.4 er afsluttet.** Runneren implementerede smoke-testen på #12 og publicerede `issue-12` med GitHub-token fra det lokale miljø. Smoke-testen indgår særskilt i evalueringen. Opgavetallet er fortsat **2/5**. Næste trin var n8n-integrationen. [Live-verifikation](evaluation.md#m24--live-verifikation-af-git-integration)
 
 **11. december 2026 · M2.5 og Basic B er afsluttet.** Elias har merget fem udviklingsopgaver, og #5–#9 har alle Done. #7 krævede manuel PR-genopretning, mens #8 og #9 fik PR automatisk. Spørgsmål/genoptagelse og Stuck blev afprøvet separat. [Evaluering og evidens](evaluation.md#m25--basic-b) · [Driftsvejledning](../factory/n8n/workflows/m2-basic-b/README.md)
+
+## 17. december 2026 – Codex 0.178.0
+
+Runnerens kontrol af system-skills understøtter nu den installerede Codex CLI 0.178.0 via et eksplicit gennemgået fingeraftryk. Kontrollen afviser fortsat ukendte eller ændrede bundles og links. Alle 25 runner-tests bestod uden fejl eller oversprungne tests, inklusive genstart og den faktiske CLI's MCP-preflight. Ingen ny modelopgave eller n8n-livekørsel blev udført. [Detaljer og begrænsning](evaluation.md#codex-01780--17-december-2026)
+
+## 17. december 2026 – lukkede issues til Done
+
+Basic B's PR Tracking er rettet og publiceret, så ejerens lukkede issues også får `Done` uden en merget PR. 20/20 tests af den eksporterede logik og forgrening bestod; n8n-valideringen gav 0 fejl og 0 advarsler. Den gemte og publicerede version `252f8511-5c3b-4982-9634-dd4ec6271a4e` matcher eksportens noder, forbindelser og indstillinger. Lukning tæller ikke som en gennemført implementeringsopgave. [Verifikation](evaluation.md#lukkede-issues-til-done--17-december-2026)

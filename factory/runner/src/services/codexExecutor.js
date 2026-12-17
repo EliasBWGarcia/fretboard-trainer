@@ -23,8 +23,12 @@ export function runnerPolicy(config, bin) {
   '-c', 'cli_auth_credentials_store="file"', '-c', 'approval_policy="never"'];
 }
 
-// Digest of the clean CLI 0.174.0 bundle, including the skills directory itself.
-const systemSkillsDigest = '748a746c30551a41d938297cac914ffefa95b5ef7618be247d0580061dd85873';
+// Reviewed clean CLI bundles, including the skills directory itself.
+// Never learn a trusted digest from the runtime home: upgrades require review.
+const systemSkillsDigests = new Set([
+  '748a746c30551a41d938297cac914ffefa95b5ef7618be247d0580061dd85873', // 0.174.0
+  'c120ae6b8f26e0a5373f48408e2cbcffc5e25ceb1268f666d8d55f119515f933', // 0.178.0
+]);
 
 function validateHome(home) {
   try {
@@ -34,7 +38,7 @@ function validateHome(home) {
     }
     const skills = join(home, 'skills');
     if (lstatSync(skills, { throwIfNoEntry: false }) &&
-        treeDigest(skills) !== systemSkillsDigest) {
+        !systemSkillsDigests.has(treeDigest(skills))) {
       throw new CodexHomeError();
     }
   } catch {
