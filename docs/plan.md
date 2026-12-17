@@ -1,109 +1,89 @@
-## Formål og scope
-Individuelt eksamensprojekt i AI-agenter og automatisering. Byg, demonstrér og evaluér en fungerende Software Factory, ikke en ny coding agent. GitHub Issues er input og tilstand; n8n orkestrerer; runneren eksekverer Codex CLI; Elias godkender specifikation og kode. Den officielle version 2 af 25/11/2026 er autoritativ; se exam_requirements.md og sources.md.
+# Projektkontekst – Software Factory
+
+Individuelt eksamensprojekt i AI-agenter og automatisering. Projektet undersøger, hvordan udviklingsprocessen fra idé til pull request kan automatiseres med AI, samtidig med at udvikleren bevarer kontrollen over krav og kode.
+
+Guitar Fretboard Trainer er valgt som case, fordi funktionaliteten kan afgrænses i mindre opgaver, og fordi tonernes placering kan verificeres med automatiserede tests. Formålet er at udvikle og evaluere Software Factoryen, ikke at bygge en ny coding agent.
+
+Projektets implementerede scope er Basic A og Basic B. Fem udviklingsopgaver er gennemført og merget til `main`. Se [README](../README.md) for projektoversigten og [evalueringen](evaluation.md) for dokumentation.
 
 ## Case: Guitar Fretboard Trainer
-React + Vite, JavaScript, CSS, Vitest. Ingen backend/database; localStorage kun ved behov. Inspiration: https://myfretboardtrainer.com/ (ikke krav om kopi). Interaktivt gribebræt med seks strenge, standard tuning E A D G B E, bånd 0–12 inkl. åbne strenge. Vælg en af 12 toner, klik alle korrekte positioner, få grøn/rød feedback, fremdrift og reset. SVG eller CSS Grid er åben implementeringsbeslutning. Toner beregnes med (openStringIndex + fret) % 12, C=0; A på dyb E ved bånd 5. Der er syv A-positioner i standard tuning 0–12. Test også oktaver, ugyldige positioner, dubletter og afslutning af øvelse.
 
-### Foreløbig backlog (rå idéer, ikke færdige specifikationer)
-1. Visual guitar fretboard.
-2. Musical note calculation.
-3. Note selection (2).
-4. Interactive fretboard (1,2).
-5. Validate selected positions (3,4).
-6. Correct/incorrect feedback (5).
-7. Progress and completion (5).
-8. Reset and random note selection (7).
-9. Configurable string/fret ranges (5, valgfri).
-10. Timer and accuracy (7, valgfri).
-11. Local statistics (10, valgfri).
-Lad factoryen raffinere idéerne. Gennemfør mindst fem reelle opgaver med Issues og PRs. Tidlige opgaver kan også forbedre factoryen selv; mindst nogle skal være case-opgaver.
+Guitar Fretboard Trainer er en webapplikation, hvor brugeren øver sig i at finde toner på en guitars gribebræt. Brugeren vælger en tone og markerer positioner på gribebrættet. Applikationen giver feedback på, om de valgte positioner svarer til tonen.
 
-## Arkitektur
-```mermaid
-flowchart TD
-  H[Elias] <--> G[GitHub Issues / PRs]
-  G <-->|Polling / API| N[n8n]
-  N <--> L[OpenAI LLM Chain]
-  N <-->|HTTP task / result| R[Node.js Express runner]
-  R --> C[Codex CLI]
-  R -->|push issue-N| G
-  G --> CI[GitHub Actions CI]
-  G --> N
-  N --> V[AI Reviewer read-only tools]
-  V --> N
-```
-Diagrammet viser målarkitekturen. I Basic A starter Elias coding agenten manuelt. I M2.2 kører en lokal Express-server på MacBook’en med JavaScript-moduler og én aktiv mock-kørsel. Klienten sender `POST /runs` og henter resultatet med `GET /runs/:runId`. Lokal JSON-lagring gør det muligt at fortsætte polling efter genstart. Standardgrænsen er 30 minutter. Fra n8n-containeren nåede en Node.js-klient runnerens health-endpoint via `host.docker.internal:3001`. Kald af det beskyttede API fra en n8n-node udestår. Se [M2.2-evalueringen](evaluation.md#m22--express-runner-foundation).
+### Teknologier og afgrænsning
 
-I Basic B starter runneren Codex i en separat arbejdsmappe og pusher issue-branchen med sin egen Git-legitimation. n8n vedligeholder issue-tilstande og opretter PR’en med GitHub App-installationens rettigheder. Elias godkender specifikationen og merger efter QA.
+Applikationen ligger i `fretboard-trainer/` og er udviklet med React, Vite, JavaScript (ES Modules) og CSS. Vitest bruges til automatiserede tests. Applikationen kører i browseren uden backend eller database. Nye krav skal som udgangspunkt bygge videre på denne struktur og undgå unødvendige dependencies og abstraktioner.
 
-I M1.5 henter n8n åbne issues og filtrerer på ejer, gyldigt issue-nummer, type (ingen PR), én gyldig tilstandslabel samt udfyldt titel og beskrivelse. For kandidater i `Ideas` eller `Ready for approval` læses kommentarhistorikken. Workflowet stopper ved ufuldstændig historik. Blandt de egnede opgaver vælges højst én pr. kørsel, med laveste issue-nummer først. Før overgangen til `Refining` genlæses issuet, og den forventede udgangstilstand kontrolleres.
+### Eksisterende funktionalitet
 
-For en revision henter workflowet den seneste botspecifikation og ny autoriseret feedback til prompten. JavaScript beregner næste revision og ID’et på den senest behandlede feedbackkommentar. Hver revision publiceres som en ny kommentar. Efter fornyet tilstandskontrol sættes `Ready for approval`. Den menneskelige beslutning om at starte kodearbejdet er et særskilt trin.
+Følgende funktionalitet er implementeret i `main` pr. 17. december 2026:
 
-I den gennemførte Basic A-løsning poller Start Task efter `Approved`, kontrollerer godkendelsen mod den seneste specifikation og overdrager højst én opgave til manuel agentstart. PR Tracking følger PR’en fra `issue-N` til `main` i den aktuelle Building-cyklus. Elias står for QA og merge. Beslutningerne D28–D30 og [funktionstestene](evaluation.md) beskriver kontrol og begrænsninger. Automatiseret agentkørsel, uafhængig validering og Docker-isolation er fortsat planlagt.
+- Beregning af toner ud fra streng og bånd.
+- Visuelt gribebræt med seks strenge og bånd 0–12 (78 positioner).
+- Valg af en af de 12 kromatiske toner.
+- Markering og afmarkering af positioner på gribebrættet.
+- Feedback på korrekte og forkerte valgte positioner.
+- Nulstilling af øvelsen og markeringerne. Ved skift af tone nulstilles markeringerne også.
 
-## State machine
-Ideas → Refining → Ready for approval → Approved → Building → Your QA → Done. Kommentar ved Ready for approval kan føre tilbage til Refining. Building kan give Waiting for you (spørgsmål, svar og genoptagelse) eller Stuck (fejl/timeout, retry eller lukning). Your QA kan sendes tilbage til Approved med menneskelig feedback. Kun mennesket godkender; n8n må kun genkøe efter en verificeret autoriseret menneskelig handling, aldrig en AI-kommentar. Se officiel beskrivelse for overgangene. Brug én state-label ad gangen; Flagged er separat advarselslabel. Kun Elias' opgaver må startes. Undgå dobbelteksekvering og dobbeltkommentarer med stabile run IDs, atomisk reservation og registrering af behandlede kommentarer/resultater.
+Dette er en dokumenteret kontekst, ikke et live-opslag i kildekoden. Der må ikke antages yderligere eksisterende funktionalitet.
 
-## Milepæle og accept
-- M0: repo, labels, credentials, miljø, dokumenter. Test GitHub-adgang og n8n. Ingen secrets i Git.
-- M1 Basic A: tre workflows (refine inkl. kommentar-loop, start, PR tracking), egen template og prompt; manuelt Codex på issue-N; vis komplet flow til menneskelig QA og Done.
-- M2 Basic B: runner HTTP API, start/collect-result workflows, branch og Git push, structured done/question/stuck, spørgsmål via issue og genoptagelse på samme branch, timeout 30 min, én aktiv opgave, kun ejerens issues. Test succes, spørgsmål, fejl og samtidige requests; ingen auto-merge.
-  - **M2.3 ved timeout (opfyldt 11. december).** Runneren skal afslutte den reelle Codex-proces og dens relevante underprocesser, før den frigiver pladsen til næste kørsel. En integrationstest skal udløse timeout under reel eksekvering og kontrollere i operativsystemet, at processerne er afsluttet inden frigivelsen. Sluttilstanden `finished/stuck` alene opfylder ikke kriteriet.
-- M3 Advanced: runner verificerer faktisk diff og kører tests selv; ingen ændring eller fejl → Stuck; eksisterende tests eller .github/ ændret → Flagged med advarsel. GitHub Actions på PR: npm ci, Vitest, Vite build, relevante runner-tests; beskyt main hvor muligt. Beskyt valideringskode mod manipulation, kør ukendt kode med begrænsede rettigheder.
-- M4 Advanced: AI Reviewer i separat n8n-workflow; læs spec, diff, kode og testresultater med read-only tools; strukturerede findings med fil/evidens; workflow poster rådgivende kommentar. Elias accepterer/afviser feedback; ingen write/approve/merge tools hos agenten. Brug anden model end coding agent hvis muligt.
-- M5 Advanced: sammenlign LLM Chain med AI Agent med repository-tools. Samme model hvis muligt, samme issue, repo-revision, rubric og template; registrér forskelle i kontekst, tid, kvalitet, tokenforbrug og menneskelig rettelse. Ikke automatisk erstatte baseline.
-- M6 Advanced: agent i egen container med isoleret workspace, lukket netværk og kontrolleret model-egress; ingen GitHub-token, SSH keys, host home eller Docker socket i agenten. Runner alene pusher. Undersøg Codex-auth og proxy/egress; dokumentér eventuelle begrænsninger, påstå ikke fuld isolation uden test. Docker alene er ikke netværksisolation.
-- M7: mindst fem faktiske opgaver, issues/PR links, metrics og observationer; afsluttende rapport, diagram, setup guide, JSON workflows og offentlig repo. Se krav.
+### Tekniske konventioner
 
-## Prioritering
-Ved gennemgangen den 9. december af den officielle projektbeskrivelse (PDF, version 2 af 25. november 2026) blev omfanget justeret. Milepælsnumrene ovenfor bevares. Prioriteten afgør, hvad der gennemføres først.
+Guitaren anvender standard tuning. Strengene nummereres fra 1 (High E) til 6 (Low E) og vises i samme rækkefølge fra top til bund. Bånd nummereres fra 0 til 12, hvor 0 er den åbne streng.
 
-| Prioritet | Leverance |
-|---|---|
-| P0 | Basic A med planlagt polling, AI-refinement, menneskelig feedback og godkendelse, manuel kørsel af coding agenten, PR-sporing og menneskelig QA. Basic B med automatiseret HTTP-runner, én kodeopgave ad gangen, kun ejerens opgaver, spørgsmål og svar via issues, automatisk PR og `Stuck` ved agentfejl eller 30 minutters timeout. Mindst fem afsluttede opgaver med issues og PR’er samt eksamensleverancerne. |
-| P1 | De to grundelementer i Advanced: uafhængig validering og Docker-isolation med begrænset netværk og uden GitHub-credentials hos coding agenten. |
-| P2 | AI Reviewer er en valgfri udvidelse. GitHub Actions CI og sammenligningen af LLM Chain med AI Agent er projektets egne tillæg. |
+| Streng | Åben tone | Toneindeks |
+| --- | --- | ---: |
+| 1 | E (High E) | 4 |
+| 2 | B | 11 |
+| 3 | G | 7 |
+| 4 | D | 2 |
+| 5 | A | 9 |
+| 6 | E (Low E) | 4 |
 
-Metrics er en valgfri udvidelse. Vi indsamler evalueringsdata løbende fra de faktiske opgaver. Yderligere fejlgrene i refinement, fremprovokerede fejl ved konteksthentning, avanceret låsning og automatisk genopretning efter delvis publicering udskydes. RAG og selvstændig MCP ligger fortsat uden for scope. Se [eksamenskravene](exam_requirements.md).
+De kromatiske toner repræsenteres af indeks 0–11: C, C#, D, D#, E, F, F#, G, G#, A, A#, B. Toneindekset beregnes som `(openStringIndex + fret) % 12`. Eksempelvis findes A på den dybe E-streng ved bånd 5. Der er syv A-positioner på gribebrættet inden for bånd 0–12.
 
-### Revideret prioritering den 10. december 2026
+`calculateNoteIndex(stringNumber, fret)` beregner toneindekset og afviser ugyldige strenge og bånd med en `RangeError`. `validatePosition(stringNumber, fretNumber, targetNoteIndex)` bruger toneberegningen og returnerer en boolean. `Fretboard` håndterer visning og markeringer, mens `TrainingExercise` håndterer valg af tone og nulstilling. Disse konventioner bør bevares, medmindre det aktuelle issue eksplicit kræver en ændring.
 
-M2.5 opfylder Basic B-målet fra godkendt issue til PR og menneskelig QA. De fem krævede udviklingsopgaver er merget. De obligatoriske afleveringsleverancer omfatter også evaluering, arkitekturdiagram og rapport.
+Tests skal være relevante for den enkelte opgave og tage højde for eksempelvis oktaver, ugyldige positioner, gentagne klik og skift af tone. Eksisterende tests må ikke ændres alene for at få nye ændringer til at bestå.
 
-Uafhængig validering og Docker-isolation er fortsat de foretrukne Advanced-elementer. De må kun tage tid, hvis Basic B stadig kan gøres afleveringsklart til tiden. GitHub Actions CI, AI Reviewer, sammenligningen af LLM Chain og AI Agent samt særskilt automatisering af målinger udskydes, indtil alle obligatoriske leverancer er færdige. Registrér fortsat faktiske testresultater undervejs. Begræns nye funktioner, afhængigheder og arkitekturlag til det, de prioriterede leverancer kræver.
+### Foreløbig backlog (kontekst, ikke godkendte krav)
 
-## Tidsplan (mål, ikke garanti)
-| Dato | Mål |
-|---|---|
-| 7/12 | M0 |
-| 8/12 | Refinement |
-| 9/12 | M1, første tasks, online vejledning |
-| 10/12 | Runner |
-| 11/12 | M2 integration |
-| 12/12 | M3 |
-| 13/12 | M4 |
-| 14/12 | M5 |
-| 15/12 | M6 |
-| 16/12 | M7 evaluering, online vejledning |
-| 17/12 | Rapport og afleveringskontrol |
-| 18/12 | WISEflow aflevering (klokkeslæt skal verificeres) |
+1. Fremdrift og afslutning af en øvelse.
+2. Tilfældigt valg af måltone.
+3. Konfiguration af streng- og båndintervaller.
+4. Tidtagning og måling af præcision.
+5. Lokal statistik over øvelser.
 
-## Foreslået repositorystruktur
-```
-software-factory/
-  .github/workflows/
-  factory/n8n/       # versionerede JSON-eksporter
-  factory/runner/    # src/routes, services, tests
-  factory/templates/ # specifikationsskabelon
-  factory/prompts/   # refinement, senere agent/reviewer prompts
-  fretboard-trainer/ # src, tests, Vite
-  docs/             # disse context-filer, diagram, evidens
-  README.md
-  .gitignore
-  .env.example
-```
-Opret kun mapper efter behov. Hold runnerens arbejdscheckout adskilt fra aktivt udviklingscheckout. Workflow-ændringer importeres manuelt efter review. Brug docs/ som versionsstyret kontekst; hold ChatGPT-projektets kopier opdateret.
+Disse idéer er mulige udvidelser af casen. De er ikke en del af den implementerede funktionalitet og må ikke automatisk tilføjes til en specifikation. Det aktuelle issue og den efterfølgende menneskelige godkendelse afgrænser opgaven.
 
-## Arbejdsmetode
-Praktisk, trinvis og screenshot-baseret n8n-vejledning. Angiv node, klik, felter, expressions, credentials-type, forventet output og test; afvent brugerens resultat før næste afhængige trin. Ingen krav om linje-for-linje kodegennemgang; forklar arkitektur, integration, relevante pensumbegreber og væsentlige kodevalg. Codex må hjælpe med større implementeringer. Efter hver milepæl: test, evidens, decisions/progress/evaluation, commit. Se constitution.md.
+## Software Factoryens arkitektur
+
+GitHub bruges til issues, labels, specifikationer, kildekode og pull requests. n8n kører lokalt i Docker og koordinerer udviklingsprocessen gennem polling og GitHubs REST API.
+
+Refinement workflowet anvender GPT-4.1 mini gennem en Basic LLM Chain. Modellen får den relevante casekontekst fra dette dokument, specifikationsskabelonen, refinement-prompten, det aktuelle issue og eventuel tidligere revision og ny feedback for samme issue. Modellen får ikke automatisk applikationens kildekode eller andre issues' specifikationer.
+
+Efter menneskelig godkendelse kalder Start Task workflowet en lokal Node.js/Express-runner. Runneren henter kildekoden, forbereder en issue-branch og et separat workspace og starter Codex CLI i non-interactive mode. Codex står for implementeringen, mens runneren kontrollerer ændrede filer og håndterer commit og push.
+
+Start Task indsamler også runnerens resultater ved polling af `GET /runs/:runId`. n8n håndterer `done`, `question` og `stuck` og opretter en pull request ved vellykket publicering. Udvikleren gennemgår koden, kører tests og merger. PR Tracking registrerer menneskelig merge eller særskilt autoriseret lukning af et issue. Lukning uden merge tæller ikke som en gennemført implementeringsopgave.
+
+## Rammer for udviklingsopgaver
+
+- Specifikationen er grundlaget for implementeringen og skal godkendes af udvikleren.
+- En opgave skal være afgrænset, have testbare acceptkriterier og beskrive relevante tekniske begrænsninger.
+- Codex må ikke selv godkende specifikationer, oprette pull requests eller merge til `main`.
+- Runneren håndterer højst én aktiv kørsel ad gangen. Standardtimeout er 30 minutter.
+- Agentens workspace, Git-metadata og credentials holdes adskilt. Runneren har GitHub-tokenet, ikke agenten. Agentens terminalkommandoer er underlagt sandboxing med deaktiveret netværksadgang.
+- Ændringer af factoryens workflows, runner, prompts eller sikkerhedskonfiguration kræver eksplicit godkendelse. Case-opgaver skal som udgangspunkt begrænses til `fretboard-trainer/`.
+
+## Videreudvikling
+
+Independent Validation, en AI Reviewer Agent, bedre kontekst til refinement og Docker-isolation af Codex er mulige udvidelser af Software Factoryen. De indgår ikke som implementerede dele af den afleverede Basic A/B-løsning.
+
+## Dokumentation
+
+- [README](../README.md) – introduktion, setup og projektoversigt.
+- [Arkitekturbeslutninger](decisions.md) – designvalg og begrundelser.
+- [Projektstatus](progress.md) – udviklingsforløb og milepæle.
+- [Evaluering](evaluation.md) – testresultater, fejl og evidens.
+- [Specifikationsskabelon](../factory/templates/specification-template.md).
+- [Refinement-prompt](../factory/prompts/refinement-prompt.md) og [coding agent-prompt](../factory/prompts/coding-agent-prompt.md).
